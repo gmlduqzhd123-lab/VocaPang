@@ -300,21 +300,22 @@ export class SoundEngine {
     speakWord(word, onEnd) {
         this.stopSpeech();
         if (!this.enabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-            if (onEnd) this.speechTimer = setTimeout(onEnd, 200);
+            if (onEnd) this.speechTimer = setTimeout(() => onEnd(false), 200);
             return;
         }
         const synth = window.speechSynthesis;
         const utter = new window.SpeechSynthesisUtterance(word.toLowerCase());
         this.utterance = utter;
         this.setMix();
-        const finish = () => {
+        const finish = (spoken = false) => {
             if (this.utterance !== utter) return;
             this.utterance = null;
             this.setMix();
             clearTimeout(this.speechTimer);
-            onEnd?.();
+            onEnd?.(spoken);
         };
-        utter.onend = utter.onerror = finish;
+        utter.onend = () => finish(true);
+        utter.onerror = () => finish(false);
         utter.lang = 'en-US';
         utter.rate = this.mode === 'slow' ? 0.65 : 0.92;
         utter.pitch = 1.08;

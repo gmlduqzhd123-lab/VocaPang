@@ -1,3 +1,4 @@
+import { bindBattle, closeDuelDialog } from './battle.js';
 import { setInfo } from './data/presets.js';
 import { bossPack } from './core/library.js';
 import { openLibrary, bindLibrary } from './ui/library.js';
@@ -58,6 +59,7 @@ function bindBoard() {
 }
 
 function closeDialog() {
+    if (closeDuelDialog()) return;
     if (state.isPaused) resumeGame();
     else if (!$('modal-book').classList.contains('hidden')) { sound.stopSpeech(); closeAllModals(); }
     else if (!$('modal-share').classList.contains('hidden')) returnFromShare();
@@ -84,6 +86,7 @@ function bindDialogs() {
 function bindEvents() {
     bindBoard();
     bindDialogs();
+    bindBattle();
     for (const btn of document.querySelectorAll('.mode-btn, .time-btn')) {
         btn.addEventListener('click', () => {
             sound.playPop();

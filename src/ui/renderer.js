@@ -33,7 +33,7 @@ export function showScreen(name) {
     $('ui-toast').classList.add('opacity-0');
     $('ui-toast').classList.remove('opacity-100');
     $('screen-game').scrollTop = 0;
-    ['home', 'game', 'result'].forEach((s) => {
+    ['home', 'game', 'result', 'arena'].forEach((s) => {
         const el = $(`screen-${s}`);
         if (el) el.classList.toggle('hidden', s !== name);
     });
@@ -125,7 +125,8 @@ export function setMascotMood(mood, speechText, autoResetMs = 0) {
     }
 }
 
-function getConsonantColorClass(ch) {
+export function letterClass(ch) {
+    if (VOWELS.has(ch)) return 'tile-vowel';
     const code = ch.charCodeAt(0) % 3;
     if (code === 0) return 'tile-cons-sky';
     if (code === 1) return 'tile-cons-mint';
@@ -247,7 +248,7 @@ export function renderGrid(animateDrops = false) {
                 continue;
             }
 
-            const colorCls = VOWELS.has(tile.letter) ? 'tile-vowel' : getConsonantColorClass(tile.letter);
+            const colorCls = letterClass(tile.letter);
             const dropCls = animateDrops && tile.isNew ? 'tile-drop' : '';
             const item = ITEMS[tile.special];
             const specialCls = item ? 'tile-special tile-special-' + tile.special : '';

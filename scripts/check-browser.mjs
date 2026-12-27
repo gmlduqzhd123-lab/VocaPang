@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+import { checkBattles } from './check-battle.mjs';
 import { checkLibrary } from './check-library.mjs';
 
 const server = process.env.STATIC_PORT ? null : await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
@@ -296,11 +297,17 @@ try {
     await click('close-library');
     await click('start-game');
     assert.equal(await el('#game-board .alpha-tile').count(), 36);
+    await click('home-from-game');
+    await click('duel');
+    await el('[data-act=start]').click();
+    assert.equal(await el('#my-board button').count(), 36);
+    await el('#duel-exit').click();
     await page.context().setOffline(false);
     assert.deepEqual(errors, []);
     console.log('오프라인 재접속, 스티커 유지와 게임 시작 통과');
     await page.close();
     await checkLibrary(browser, base);
+    await checkBattles(browser, base);
 } finally {
     await browser?.close();
     await server?.close();

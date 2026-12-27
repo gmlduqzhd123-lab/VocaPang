@@ -141,8 +141,9 @@ function fallbackBoard(words, pool, isShuffle) {
     return grid;
 }
 
-export function initBoard({ words, targets = [], timeLimit = 0, isShuffle = false }, random) {
-    const pool = lettersOf(words);
+export function initBoard({ words, targets = [], timeLimit = 0, isShuffle = false, fillerWords = words }, random) {
+    // 한 수 문제에서도 정답 글자만 보이지 않도록 같은 단어장의 글자를 함께 채운다.
+    const pool = lettersOf(fillerWords);
     let grid;
     for (let retry = 0; retry < 8; retry++) {
         let candidate = emptyBoard(boardSize(words));

@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="./styles/utilities.css">
     <link rel="stylesheet" href="./styles/main.css">
     <link rel="stylesheet" href="./styles/library.css">
+    <link rel="stylesheet" href="./styles/battle.css">
     <script vite-ignore src="./ys-install.js" defer></script>
     <script vite-ignore src="./ys-qr.js" defer></script>
     <script type="module" src="./src/main.js"></script>
@@ -85,12 +86,17 @@
                         <button type="button" data-time="0" class="time-btn" title="시간 제한 없이 연습해요">연습</button>
                     </div>
 
-                    <button id="btn-start-game" type="button" class="jelly-action">
-                        <span class="play-triangle" aria-hidden="true"></span>게임 시작
-                    </button>
+                    <div class="play-choices">
+                        <button id="btn-start-game" type="button" class="jelly-action" aria-label="혼자하기 게임 시작">
+                            <span class="play-triangle" aria-hidden="true"></span>혼자하기
+                        </button>
+                        <button id="btn-duel" type="button" class="jelly-action"><span aria-hidden="true">⚔️</span> AI 대결</button>
+                    </div>
                     <div class="home-footer">
                         <button id="btn-open-briefing" type="button"><span class="book-icon" aria-hidden="true"></span>게임 방법</button>
                         <button id="btn-home-freemove" type="button" title="자리 교환 규칙 바꾸기">무조건 교환</button>
+                        <button id="btn-team" type="button" aria-label="우리 반 VS AI">🏫 우리 반</button>
+                        <button id="btn-league" type="button">🏆 리그</button>
                         <span id="best-record" hidden>최고 <strong id="ui-best-score">0</strong>점</span>
                     </div>
                 </div>
@@ -300,7 +306,54 @@
             </div>
         </section>
 
+        <section id="screen-arena" aria-label="AI 대결" class="hidden">
+            <div id="arena-game">
+                <header class="arena-nav">
+                    <button id="duel-exit" type="button">🏠 홈</button>
+                    <strong id="duel-mode"></strong>
+                    <button id="duel-sound" type="button"></button>
+                    <button id="duel-pause" type="button">Ⅱ 주목!</button>
+                </header>
+                <div class="versus">
+                    <div class="side-score mine">
+                        <div id="my-face"></div>
+                        <div><b id="my-name"></b><strong id="my-points"></strong><small id="my-stat"></small></div>
+                    </div>
+                    <div id="duel-time"></div>
+                    <div class="side-score theirs">
+                        <div id="ai-face"></div>
+                        <div><b id="ai-name"></b><strong id="ai-points"></strong><small id="ai-stat"></small></div>
+                    </div>
+                </div>
+                <div class="duel-track"><div id="duel-bar"></div></div>
+                <div id="duel-speech" role="status"></div>
+                <div class="arena-floor">
+                    <div class="match-board board-wrapper">
+                        <div id="my-board" role="group" aria-label="내 퍼즐판"></div>
+                        <div id="duel-float" aria-hidden="true"></div>
+                    </div>
+                    <div class="duel-guide">
+                        <div id="duel-objective"></div>
+                        <div id="duel-hand"></div>
+                        <div class="duel-actions">
+                            <button id="duel-hint" type="button">💡 힌트</button>
+                            <button id="duel-shuffle" type="button">🔀 섞기</button>
+                            <button id="duel-item" type="button"></button>
+                            <button id="duel-next" type="button" class="jelly-action"></button>
+                        </div>
+                    </div>
+                    <div class="match-board rival-grid board-wrapper" aria-hidden="true">
+                        <div id="ai-board"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="duel-result" hidden></div>
+        </section>
     </main>
+
+    <div id="modal-duel" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 backdrop-blur-sm">
+        <div class="duel-sheet cute-scroll"></div>
+    </div>
 
     <div id="modal-book" role="dialog" aria-label="나의 단어 도감" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-sm">
         <div class="book-panel cute-scroll">
@@ -543,7 +596,13 @@
                     <strong>계절 행사</strong>는 보물상자를 열면 도장을 받아요. <strong>긴 단어</strong>는 7~10칸 퍼즐에서 한 줄로 완성해요.
                 </div>
                 <div class="bg-sky-50 p-3 rounded-2xl border border-sky-100">
-                    <div class="font-bold text-sky-800 mb-1">7. 초등 교실 수업 꿀팁</div>
+                    <div class="font-bold text-sky-800 mb-1">7. AI 친구와 대결해요</div>
+                    <strong>점수전</strong>은 같은 출발판에서 각자 단어를 완성해요. <strong>공격전</strong>은 직접 두 번 성공하면 공격이나 방어 아이템을 써요. 선생님이 공격 강도를 낮추거나 끌 수 있어요.<br>
+                    <strong>스피드전</strong>은 다섯 문제를 풀어요. <strong>우리 반</strong>은 10~30명이 한 문제씩 맡아요. 긴 단어는 공격력이 두 배예요. 친구 도움을 쓰면 힌트와 3초를 받아요.<br>
+                    처음 이긴 상대의 선물은 <strong>리그</strong>에서 장착해요. AI만 맞힌 단어는 결과 화면에서 시간 제한 없이 연습할 수 있어요.
+                </div>
+                <div class="bg-sky-50 p-3 rounded-2xl border border-sky-100">
+                    <div class="font-bold text-sky-800 mb-1">8. 초등 교실 수업 꿀팁</div>
                     • 상단 <strong>🔊 표준 → 🐢 느린 발음</strong>으로 저학년 듣기 연습에 활용하세요.<br>
                     • 단축키 <strong>[P]</strong> 또는 <strong>⏸️ 주목!</strong> 버튼으로 타이머를 멈추고 칠판 단어를 함께 읽을 수 있어요.<br>
                     • 수업이 끝나기 전 <strong>🏁 복습</strong> 버튼을 누르면 터뜨린 단어를 모두 다시 들으며 정리할 수 있어요!
