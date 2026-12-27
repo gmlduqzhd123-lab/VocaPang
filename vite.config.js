@@ -1,15 +1,13 @@
 import { defineConfig } from 'vite';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
-import { readFileSync } from 'node:fs';
-
-const packages = ['@fontsource-variable/noto-sans-kr', '@fontsource/fredoka', '@fontsource/jua', 'tailwindcss'];
+import { content, tailwindInput } from './scripts/tailwind.mjs';
 
 export default defineConfig({
     base: './',
     css: {
         postcss: {
-            plugins: [tailwindcss({ content: ['./index.html', './src/**/*.js'] }), autoprefixer()],
+            plugins: [tailwindcss({ content }), autoprefixer()],
         },
     },
     build: {
@@ -18,15 +16,11 @@ export default defineConfig({
         },
     },
     plugins: [{
-        name: 'asset-licenses',
-        generateBundle() {
-            for (const pkg of packages) {
-                this.emitFile({
-                    type: 'asset',
-                    fileName: 'licenses/' + pkg.split('/').at(-1) + '.txt',
-                    source: readFileSync('node_modules/' + pkg + '/LICENSE', 'utf8'),
-                });
-            }
+        // 정적 호스팅에는 미리 생성한 파일을 쓰고, Vite에서는 최신 클래스 목록을 반영한다.
+        name: 'live-tailwind',
+        enforce: 'pre',
+        load(id) {
+            if (id.endsWith('/styles/utilities.css')) return tailwindInput;
         },
     }],
 });

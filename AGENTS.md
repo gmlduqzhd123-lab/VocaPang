@@ -19,6 +19,7 @@
 ## 검증
 
 - 저장소 루트에서 `npm ci`로 설치하고 `npm run dev`로 실행한다.
+- 브랜치 게시용 파일은 `npm run prepare:pages`로 갱신한다. `styles/utilities.css`, `styles/fonts/`, `src/vendor/`의 산출물은 직접 수정하지 않는다.
 - 규칙을 바꾸면 고정 난수로 재현 가능한 테스트를 `tests/`에 추가한다.
 - `npm test`와 `npm run build`를 실행한다. 화면·공유·경로를 바꾸면 `npm run test:browser`로 빌드 결과도 확인한다.
 - 실행한 검사, 실패 또는 생략한 검사와 실제 배포 여부를 구분해 보고한다.

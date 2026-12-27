@@ -1,4 +1,4 @@
-import qrcode from 'qrcode-generator';
+import qrcode from '../vendor/qrcode.js';
 
 // URL은 UTF-8 단어장을 담은 ASCII 주소다. 등급 M, 버전 40의 바이트 한도는 2331이다.
 export function generateQrSvg(url) {

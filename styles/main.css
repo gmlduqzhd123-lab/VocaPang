@@ -1,21 +1,35 @@
-@import '@fontsource/jua/korean-400.css';
-@import '@fontsource/jua/latin-400.css';
-@import '@fontsource/fredoka/latin-600.css';
-@import '@fontsource/fredoka/latin-700.css';
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
+@font-face {
+    font-family: 'Jua';
+    src: url('./fonts/jua-korean-400-normal.woff2') format('woff2');
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Jua';
+    src: url('./fonts/jua-latin-400-normal.woff2') format('woff2');
+    font-display: swap;
+    unicode-range: U+20-5F, U+61-7E, U+A0, U+201C-201D;
+}
+@font-face {
+    font-family: 'Fredoka';
+    src: url('./fonts/fredoka-latin-600-normal.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Fredoka';
+    src: url('./fonts/fredoka-latin-700-normal.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+}
 @font-face {
     font-family: 'Noto Sans KR';
-    src: url('@fontsource-variable/noto-sans-kr/files/noto-sans-kr-korean-wght-normal.woff2') format('woff2');
+    src: url('./fonts/noto-sans-kr-korean-wght-normal.woff2') format('woff2');
     font-weight: 100 900;
     font-display: swap;
 }
 @font-face {
     font-family: 'Noto Sans KR';
-    src: url('@fontsource-variable/noto-sans-kr/files/noto-sans-kr-latin-wght-normal.woff2') format('woff2');
+    src: url('./fonts/noto-sans-kr-latin-wght-normal.woff2') format('woff2');
     font-weight: 100 900;
     font-display: swap;
     unicode-range: U+0000-00FF;

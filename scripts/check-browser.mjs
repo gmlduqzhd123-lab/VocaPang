@@ -1,11 +1,11 @@
-// 실제 dist를 GitHub Pages와 같은 하위 경로에서 검사한다.
+// dist 또는 로컬 정적 서버의 저장소 루트를 GitHub Pages와 같은 하위 경로에서 검사한다.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 
-const server = await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
-const base = new URL('/VocaPang/', server.resolvedUrls.local[0]);
+const server = process.env.STATIC_PORT ? null : await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
+const base = new URL('/VocaPang/', server?.resolvedUrls.local[0] ?? 'http://127.0.0.1:' + Number(process.env.STATIC_PORT));
 const systemBrowser = existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined;
 let browser;
 
@@ -138,5 +138,5 @@ try {
     console.log('리스닝, 소리 전환, 일시정지, 힌트, 터치 교환, 득점, 복습, 재시작, 최고 점수 복원 통과');
 } finally {
     await browser?.close();
-    await server.close();
+    await server?.close();
 }

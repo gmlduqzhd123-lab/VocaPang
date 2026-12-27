@@ -44,7 +44,7 @@ npm ci
 npm run dev
 ```
 
-터미널에 표시되는 주소를 엽니다. HTML을 파일로 직접 열면 모듈과 스타일을 불러올 수 없습니다. Vite가 Tailwind CSS와 Jua, Fredoka, Noto Sans KR 글꼴을 함께 빌드합니다. 정적 배포 후에는 별도 애플리케이션 서버, API 키, 외부 CSS·글꼴 CDN이 필요 없습니다.
+터미널에 표시되는 주소를 엽니다. 로컬에서는 HTTP 서버를 사용해야 브라우저가 ES 모듈을 불러옵니다. Vite가 Tailwind CSS와 Jua, Fredoka, Noto Sans KR 글꼴을 함께 빌드합니다. 정적 배포 후에는 별도 애플리케이션 서버, API 키, 외부 CSS·글꼴 CDN이 필요 없습니다.
 
 | 명령 | 확인 내용 |
 | --- | --- |
@@ -56,6 +56,16 @@ npm run dev
 브라우저 테스트는 `CHROMIUM_PATH`, `/usr/bin/chromium`, Playwright의 Chromium 순으로 실행 파일을 선택합니다. 설치된 Chromium이 없다면 `npx playwright install chromium`을 한 번 실행하세요. 자동 검사는 실제 발음의 음질을 평가하지 않습니다.
 
 ## GitHub Pages 배포
+
+### 현재 설정으로 게시하기
+
+**Deploy from a branch → main → /(root)** 설정을 사용합니다. 저장소 루트의 `index.html`이 ES 모듈을 직접 읽습니다. `.nojekyll`을 유지하세요. 원격 `main`에 푸시하면 GitHub Pages가 자동으로 게시합니다.
+
+1. `npm ci` 후 `npm run prepare:pages`를 실행합니다. 이 명령이 Tailwind 유틸리티, 로컬 글꼴, QR 모듈과 라이선스를 갱신합니다.
+2. `npm test`와 `npm run test:browser`로 검증합니다. 저장소가 `VocaPang` 폴더에 있다면 상위 폴더에서 `python3 -m http.server 4185 --bind 127.0.0.1`을 실행하고, 저장소에서 `STATIC_PORT=4185 node scripts/check-browser.mjs`로 정적 파일도 확인할 수 있습니다.
+3. 갱신한 파일을 함께 커밋합니다. `dist/`와 `node_modules/`는 제외합니다. 푸시 후 Actions에서 **pages build and deployment** 결과를 확인합니다.
+
+### Vite 빌드만 게시하도록 전환하기
 
 1. 저장소의 **Settings → Pages → Build and deployment → Source**에서 **GitHub Actions**를 선택합니다.
 2. 변경 사항을 `main`에 반영합니다. 또는 **Actions → GitHub Pages → Run workflow**에서 `main`을 선택합니다.
