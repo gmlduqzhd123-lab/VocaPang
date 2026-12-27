@@ -14,7 +14,10 @@ try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('requestfailed', r => errors.push(r.url()));
+    // 화면을 옮기거나 새로고침할 때 브라우저가 스스로 취소한 요청은 실패로 세지 않는다.
+    page.on('requestfailed', r => {
+        if (r.failure()?.errorText !== 'net::ERR_ABORTED') errors.push(r.url());
+    });
     page.on('response', r => {
         if (r.status() >= 400 || !r.url().startsWith(base.href)) errors.push(r.url());
     });
@@ -43,6 +46,12 @@ try {
     assert.equal(await text('ui-pack-count'), '12단어');
     assert.equal(await el('[data-mode=easy]').getAttribute('aria-pressed'), 'true');
     assert.equal(await el('[data-time="90"]').getAttribute('aria-pressed'), 'true');
+    await el('.home-top [data-ys-install]').waitFor();
+    await el('.home-top [data-qr]').click();
+    await el('.yq-qr').waitFor();
+    assert.ok(await el('.yq-qr').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    await page.keyboard.press('Escape');
+    assert.equal(await el('.yq-qr').count(), 0);
     await click('open-briefing');
     await el('#modal-briefing').waitFor();
     await page.keyboard.press('Escape');
