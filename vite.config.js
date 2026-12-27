@@ -1,3 +1,4 @@
+import { cp } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
@@ -21,6 +22,15 @@ export default defineConfig({
         enforce: 'pre',
         load(id) {
             if (id.endsWith('/styles/utilities.css')) return tailwindInput;
+        },
+    }, {
+        // 저장소 루트를 바로 게시할 때와 같은 이름으로 설치·공유 파일을 dist에 둔다.
+        name: 'copy-app-files',
+        apply: 'build',
+        async writeBundle({ dir }) {
+            for (const name of ['manifest.webmanifest', 'sw.js', 'ys-install.js', 'ys-qr.js', 'qr.svg', 'og-image.jpg', 'icons']) {
+                await cp(name, dir + '/' + name, { recursive: true });
+            }
         },
     }],
 });

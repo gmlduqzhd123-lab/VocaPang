@@ -1,0 +1,17 @@
+{
+  "id": "/VocaPang/",
+  "name": "보카팡! VocaPang",
+  "short_name": "보카팡",
+  "description": "알파벳을 바꿔 영어 단어를 만드는 초등 영어 퍼즐",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#37c4ff",
+  "theme_color": "#00a6fc",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

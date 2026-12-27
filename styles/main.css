@@ -108,11 +108,34 @@ body {
     display: flex;
     flex-direction: column;
     margin: auto;
-    width: min(100%, max(320px, 58svh));
+    width: min(100%, max(320px, 54svh));
     min-height: 100svh;
     background: linear-gradient(#00a6fc 36%, #65e0ff 55%, #0ab2ff);
     overflow: hidden;
 }
+.home-top {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 4px 8px 0;
+    z-index: 1;
+}
+.home-top button {
+    min-height: 36px;
+    padding: 0 14px;
+    font: 400 1rem/1 'Jua', 'Noto Sans KR', sans-serif;
+    background: linear-gradient(#fff, #e6f5ff);
+    border-radius: 99px;
+    box-shadow: 0 2px 0 #8bd2fb, 0 4px 8px #06448640;
+}
+.home-top button:active { transform: translateY(2px); }
+.ys-credit {
+    padding: 0 8px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+}
+.ys-credit a { text-decoration: underline; text-underline-offset: .2em; }
 .playground-hero {
     position: relative;
     flex: 1 0 auto;
@@ -150,7 +173,7 @@ body {
     position: relative;
     container-type: inline-size;
     width: 98%;
-    margin: -1% auto 2.5%;
+    margin: -4.5% auto 2.5%;
 }
 .home-panel {
     font-family: var(--display);
@@ -434,9 +457,16 @@ body {
     .playground-hero::after { display: none; }
     .home-footer { gap: 0 3.2cqw; }
 }
+@media (min-width: 550px) and (min-aspect-ratio: 6/5) {
+    .home-top { position: absolute; top: 0; right: 3.5%; padding: 4px 0 0; }
+    .ys-credit { position: absolute; bottom: 3px; right: 3.5%; padding: 0 8px; border-radius: 99px; background: #ffffffc7; }
+}
 @media (min-width: 550px) and (min-aspect-ratio: 19/10) {
     .playground-hero { height: 107%; bottom: -5%; mask-image: none; }
     .control-deck { margin-right: 4.5%; }
+}
+@media (min-width: 550px) and (min-aspect-ratio: 6/5) and (max-height: 500px) {
+    .control-deck { width: min(41.5%, 78svh); margin-block: 42px 24px; }
 }
 @media (min-width: 550px) and (min-aspect-ratio: 23/10) {
     body[data-screen="home"] { background: linear-gradient(#0095ff, #72e5ff); }

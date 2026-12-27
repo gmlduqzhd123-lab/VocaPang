@@ -145,3 +145,28 @@ initParticles();
 bindEvents();
 loadLesson();
 window.addEventListener('hashchange', loadLesson);
+
+// 설치한 앱이 인터넷 없이도 열리도록, 지금 화면이 쓰는 파일을 서비스 워커에 알려 준다. 개발 서버에서는 쓰지 않는다.
+if ('serviceWorker' in navigator && !import.meta.env?.DEV) {
+    window.addEventListener('load', async () => {
+        try {
+            await navigator.serviceWorker.register('./sw.js');
+            const { active } = await navigator.serviceWorker.ready;
+            await document.fonts.ready;
+            // 게임 화면에서 처음 쓰는 글꼴은 아직 받지 않았으므로 스타일시트에서 주소를 찾는다.
+            const fonts = Array.from(document.styleSheets)
+                .filter(sheet => sheet.href?.startsWith(location.origin))
+                .flatMap(sheet => Array.from(sheet.cssRules, rule => rule instanceof CSSFontFaceRule
+                    && new URL(rule.style.getPropertyValue('src').match(/url\("?([^")]+)/)[1], sheet.href).href))
+                .filter(Boolean);
+            const urls = [
+                ...fonts,
+                ...performance.getEntriesByType('resource').map(entry => entry.name),
+                ...Array.from(document.querySelectorAll('picture source, picture img'), el => new URL(el.srcset || el.src, location.href).href),
+            ];
+            active.postMessage({ urls: [...new Set(urls)] });
+        } catch {
+            // 등록할 수 없는 환경에서도 게임은 그대로 진행한다.
+        }
+    });
+}
