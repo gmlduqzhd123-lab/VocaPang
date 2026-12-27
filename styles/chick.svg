@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+            <!-- 반짝 별 장식 -->
+            <path d="M16 26 L19 32 L25 34 L19 37 L16 43 L13 37 L7 34 L13 32 Z" fill="#fb7185"/>
+            <path d="M104 20 L106 25 L111 27 L106 29 L104 34 L102 29 L97 27 L102 25 Z" fill="#38bdf8"/>
+            <!-- 미니 왕관 -->
+            <path d="M48 25 L54 12 L60 22 L66 12 L72 25 Z" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="54" cy="11" r="3" fill="#fb7185"/>
+            <circle cx="66" cy="11" r="3" fill="#38bdf8"/>
+            <!-- 포동포동 몸통 -->
+            <ellipse cx="60" cy="68" rx="40" ry="37" fill="#fef08a" stroke="#f59e0b" stroke-width="3.5"/>
+            <ellipse cx="60" cy="80" rx="25" ry="18" fill="#fefce8" opacity="0.85"/>
+            <!-- 양쪽 통통 날개 -->
+            <ellipse cx="22" cy="70" rx="11" ry="16" transform="rotate(-24 22 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+            <ellipse cx="98" cy="70" rx="11" ry="16" transform="rotate(24 98 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+            <!-- 반짝이는 큰 눈 -->
+            <circle cx="44" cy="59" r="6.5" fill="#1e293b"/>
+            <circle cx="42" cy="56.5" r="2.4" fill="#ffffff"/>
+            <circle cx="46.5" cy="61.5" r="1.2" fill="#ffffff"/>
+            <circle cx="76" cy="59" r="6.5" fill="#1e293b"/>
+            <circle cx="74" cy="56.5" r="2.4" fill="#ffffff"/>
+            <circle cx="78.5" cy="61.5" r="1.2" fill="#ffffff"/>
+            <!-- 발그레 핑크 볼터치 -->
+            <ellipse cx="33" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
+            <ellipse cx="87" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
+            <!-- 귀여운 부리 -->
+            <path d="M53 66 Q60 76 67 66 Q60 62 53 66 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+            <!-- 손에 든 작은 'A' 알파벳 젤리 블록 -->
+            <rect x="46" y="83" width="28" height="26" rx="8" fill="#fb7185" stroke="#ffffff" stroke-width="2.8"/>
+            <text x="60" y="102" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="#ffffff">A</text>
+        </svg>

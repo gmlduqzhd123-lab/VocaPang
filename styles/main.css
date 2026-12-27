@@ -1,0 +1,430 @@
+@import '@fontsource/jua/korean-400.css';
+@import '@fontsource/jua/latin-400.css';
+@import '@fontsource/fredoka/latin-600.css';
+@import '@fontsource/fredoka/latin-700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+    font-family: 'Noto Sans KR';
+    src: url('@fontsource-variable/noto-sans-kr/files/noto-sans-kr-korean-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Noto Sans KR';
+    src: url('@fontsource-variable/noto-sans-kr/files/noto-sans-kr-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0000-00FF;
+}
+
+:root {
+    --bg-top: #ffe4f1;
+    --bg-mid: #fef9c3;
+    --bg-bot: #dbeafe;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #fff5f9;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.78) 2.5px, transparent 2.5px),
+        linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    background-size: 24px 24px, 100% 100%;
+    color: #1e293b;
+    overflow-x: hidden;
+}
+
+.font-game {
+    font-family: 'Jua', 'Noto Sans KR', sans-serif;
+}
+
+.font-alpha {
+    font-family: 'Fredoka', 'Jua', sans-serif;
+}
+
+/* 3D 젤리 버튼 공통 */
+.btn-3d {
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.12s ease;
+    box-shadow: 0 4px 0 rgba(15, 23, 42, 0.15);
+}
+
+.btn-3d:active {
+    transform: translateY(3px) scale(0.98);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.15);
+}
+
+/* 6x6 보드판 */
+.board-wrapper {
+    background: linear-gradient(180deg, #fce7f3 0%, #e0f2fe 55%, #ede9fe 100%);
+    border: 4px solid #ffffff;
+    box-shadow: inset 0 4px 12px rgba(244, 114, 182, 0.16), 0 10px 24px rgba(244, 114, 182, 0.2);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.board-wrapper.fever-active {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.45), 0 0 28px rgba(245, 158, 11, 0.65);
+    animation: feverPulse 1s ease-in-out infinite;
+}
+
+@keyframes feverPulse {
+    0%, 100% { filter: saturate(1.05); }
+    50% { filter: saturate(1.25) brightness(1.04); }
+}
+
+/* 알파벳 젤리 타일 공통 (말랑한 파스텔 캔디 스타일) */
+.alpha-tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka', 'Jua', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.2rem, 5.4vw, 1.78rem);
+    cursor: pointer;
+    touch-action: none;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+    box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 0 rgba(15, 23, 42, 0.08), 0 4px 0 rgba(15, 23, 42, 0.14);
+}
+
+.alpha-tile:active {
+    transform: scale(0.92, 0.88);
+}
+
+/* 말랑한 젤리 광택 반짝이 */
+.alpha-tile::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 7px;
+    width: 34%;
+    height: 22%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.58);
+    pointer-events: none;
+}
+
+/* 파닉스 컬러: 모음(A,E,I,O,U) 따뜻한 레몬/피치 젤리 */
+.tile-vowel {
+    background: linear-gradient(180deg, #fef9c3 0%, #fde047 55%, #facc15 100%);
+    color: #9a3412;
+    border: 2.5px solid #fbbf24;
+    text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+.tile-vowel::before {
+    content: '♥';
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 9px;
+    color: #f43f5e;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* 파닉스 컬러: 자음 3종 솜사탕 젤리 */
+.tile-cons-sky {
+    background: linear-gradient(180deg, #e0f2fe 0%, #93c5fd 100%);
+    color: #075985;
+    border: 2.5px solid #60a5fa;
+    text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tile-cons-mint {
+    background: linear-gradient(180deg, #d1fae5 0%, #6ee7b7 100%);
+    color: #065f46;
+    border: 2.5px solid #34d399;
+    text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tile-cons-lav {
+    background: linear-gradient(180deg, #fce7f3 0%, #ddd6fe 100%);
+    color: #6b21a8;
+    border: 2.5px solid #c084fc;
+    text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 선택된 첫 번째 블록 */
+.tile-selected {
+    transform: scale(1.1) translateY(-3px) !important;
+    box-shadow: 0 0 0 3.5px #f43f5e, 0 8px 18px rgba(244, 63, 94, 0.42), inset 0 4px 0 rgba(255, 255, 255, 0.9) !important;
+    z-index: 10;
+}
+
+/* 교환 가능 인접 블록 표시 (상하좌우 반짝 안내) */
+.tile-adjacent {
+    box-shadow: 0 0 0 3px #fb7185, 0 0 12px rgba(251, 113, 133, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.85) !important;
+    animation: adjPulse 0.85s ease-in-out infinite;
+    z-index: 5;
+}
+
+@keyframes adjPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+}
+
+/* 첫 글자 가이드 하이라이트 */
+.tile-first-guide {
+    box-shadow: 0 0 0 3.5px #0ea5e9, 0 0 14px rgba(14, 165, 233, 0.55) !important;
+    animation: adjPulse 0.65s ease-in-out infinite;
+    z-index: 8;
+}
+
+/* 스왑 힌트 애니메이션 */
+.tile-hint {
+    box-shadow: 0 0 0 3.5px #ef4444, 0 0 16px rgba(239, 68, 68, 0.6) !important;
+    animation: hintWiggle 0.6s ease-in-out infinite;
+    z-index: 9;
+}
+
+.tile-hint-badge {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 999px;
+    border: 1.5px solid #ffffff;
+    line-height: 1.1;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+    z-index: 12;
+}
+
+@keyframes hintWiggle {
+    0%, 100% { transform: rotate(0deg) scale(1.03); }
+    25% { transform: rotate(-7deg) scale(1.09); }
+    75% { transform: rotate(7deg) scale(1.09); }
+}
+
+/* 단어 완성 팡! 폭발 애니메이션 */
+.tile-matching {
+    background: linear-gradient(180deg, #fffbeb 0%, #fde047 50%, #f97316 100%) !important;
+    color: #7c2d12 !important;
+    border-color: #ffffff !important;
+    animation: pangPop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    z-index: 15;
+}
+
+@keyframes pangPop {
+    0% { transform: scale(1); filter: brightness(1); }
+    40% { transform: scale(1.24) rotate(4deg); filter: brightness(1.3); }
+    100% { transform: scale(0.15) rotate(-12deg); opacity: 0; }
+}
+
+/* 거절 흔들림 애니메이션 (완성 시만 교환 모드용) */
+.tile-shake {
+    animation: shakeReject 0.34s ease-in-out;
+}
+
+@keyframes shakeReject {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-4px); }
+}
+
+/* 중력 낙하 애니메이션 */
+.tile-drop {
+    animation: tileDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tileDrop {
+    0% { transform: translateY(-28px) scale(0.88); opacity: 0.55; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* 특수 블록 배지 */
+.special-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    font-size: 13px;
+    line-height: 1;
+    background: #ffffff;
+    border-radius: 999px;
+    padding: 2px;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+    z-index: 6;
+}
+
+.tile-special-bomb {
+    box-shadow: 0 0 0 2.5px #f97316, 0 4px 0 rgba(15, 23, 42, 0.16), inset 0 3px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tile-special-bolt {
+    box-shadow: 0 0 0 2.5px #0ea5e9, 0 4px 0 rgba(15, 23, 42, 0.16), inset 0 3px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tile-special-time {
+    box-shadow: 0 0 0 2.5px #10b981, 0 4px 0 rgba(15, 23, 42, 0.16), inset 0 3px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 마스코트 통통 바운스 */
+@keyframes mascotFloat {
+    0%, 100% { transform: translateY(0px) rotate(-2deg); }
+    50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+.mascot-float {
+    animation: mascotFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes mascotCheer {
+    0%, 100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-9px) scale(1.12, 0.92) rotate(-5deg); }
+    65% { transform: translateY(-4px) scale(0.95, 1.08) rotate(5deg); }
+}
+
+.mascot-cheer {
+    animation: mascotCheer 0.52s ease-in-out 2;
+}
+
+/* 타이머 위급 펄스 */
+@keyframes urgentPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); color: #e11d48; }
+}
+
+.timer-urgent {
+    animation: urgentPulse 0.55s ease-in-out infinite;
+    color: #e11d48 !important;
+}
+
+/* 목표 카드 신규 교체 팝 */
+@keyframes cardPop {
+    0% { transform: scale(0.84); background-color: #fef08a; }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+}
+
+.target-card-new {
+    animation: cardPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 팡! 배너 등장 */
+@keyframes bannerPop {
+    0% { transform: translate(-50%, -40%) scale(0.5); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+    80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -62%) scale(0.92); opacity: 0; }
+}
+
+.pang-banner-anim {
+    animation: bannerPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 스크롤바 깔끔하게 */
+.cute-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.cute-scroll::-webkit-scrollbar-thumb {
+    background: rgba(244, 114, 182, 0.35);
+    border-radius: 999px;
+}
+
+/* 작은 화면의 단어장, 가로 화면의 모달도 끝까지 스크롤할 수 있다. */
+[role="dialog"] > div {
+    max-height: 92vh;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+#modal-teacher > div > * { flex-shrink: 0; }
+#modal-teacher > div > .flex-1 { flex: 0 0 auto; }
+#teacher-word-input { min-height: 7rem; }
+#share-qr svg { width: 100%; shape-rendering: crispEdges; }
+#wordlist-title { min-width: 0; }
+#ui-target-cards button, .review-chip { min-width: 0; overflow-wrap: anywhere; }
+#ui-target-cards button > div { max-width: 100%; }
+#ui-toast { width: max-content; overflow-wrap: anywhere; }
+button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+button[aria-pressed="true"]:is(.mode-btn, .time-btn) { position: relative; }
+button[aria-pressed="true"]:is(.mode-btn, .time-btn)::after {
+    content: '✓';
+    position: absolute;
+    top: 1px;
+    right: 5px;
+    font-size: 0.72rem;
+    font-weight: 900;
+}
+@media (max-width: 430px) {
+    .swap-rules > div { gap: 4px; }
+    .swap-rules > div > * { padding-inline: 6px; }
+    #teacher-pack-title, #teacher-word-input { font-size: 16px; }
+    #teacher-presets button { padding: 6px; }
+    #modal-teacher h3 { font-size: 1.05rem; }
+}
+@media (max-width: 370px) {
+    #screen-home, #screen-game, #screen-result { padding: 10px; }
+    .mode-btn { padding-inline: 3px; }
+    .game-nav button { padding-inline: 6px; }
+    .targets > div:first-child { flex-wrap: wrap; gap: 3px; }
+    .targets > div:first-child > span:first-child > span { display: none; }
+    .alpha-tile { border-radius: 12px; }
+    .swap-rules > div { flex-direction: column; align-items: stretch; }
+    .tools button { font-size: 10px; }
+}
+@media (min-width: 700px) and (min-height: 950px) {
+    :root { font-size: clamp(17px, 1.8vh, 24px); }
+    #app-shell { max-width: 28rem; }
+    #modal-share #share-qr { max-width: 19rem; }
+    :is(#app-shell, [role="dialog"]) :is(.text-\[10px\], .text-\[11px\]) { font-size: .675rem; }
+}
+/* 가로 태블릿과 대형 전자칠판은 보드와 조작 영역을 나란히 표시한다. */
+@media (min-width: 840px) and (max-height: 889px), (min-width: 1400px) and (orientation: landscape) {
+    #app-shell:has(#screen-game:not(.hidden)) { max-width: min(96vw, 136vh, 88rem); }
+    #screen-game:not(.hidden) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(50vw, 79vh, 52rem);
+        align-items: center;
+        align-content: center;
+        column-gap: 1.25rem;
+        padding: 1.25rem;
+    }
+    #screen-game > :not(#board-wrapper) { grid-column: 1; }
+    #board-wrapper { grid-area: 1 / 2 / 7 / 3; }
+    .alpha-tile { font-size: clamp(1.55rem, 5vh, 3.5rem); }
+    .game-nav button, .tools button { min-height: 2.75rem; }
+    #mascot-speech { white-space: normal; }
+    #ui-target-cards button { padding-block: 1rem; }
+    #ui-target-cards .font-alpha { font-size: 1rem; }
+}
+@media (min-width: 840px) and (max-height: 560px) {
+    #screen-game:not(.hidden) { grid-template-columns: minmax(0, 1fr) 44vw; padding: .5rem; gap: .4rem; }
+    #app-shell:has(#screen-game:not(.hidden)) { max-width: 96vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}

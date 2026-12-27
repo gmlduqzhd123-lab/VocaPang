@@ -1,0 +1,142 @@
+// 실제 dist를 GitHub Pages와 같은 하위 경로에서 검사한다.
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { preview } from 'vite';
+import { chromium } from 'playwright';
+
+const server = await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
+const base = new URL('/VocaPang/', server.resolvedUrls.local[0]);
+const systemBrowser = existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined;
+let browser;
+
+try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || systemBrowser });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('requestfailed', r => errors.push(r.url()));
+    page.on('response', r => {
+        if (r.status() >= 400 || !r.url().startsWith(base.href)) errors.push(r.url());
+    });
+    page.setDefaultTimeout(10000);
+    const el = selector => page.locator(selector);
+    const click = id => el('#btn-' + id).click();
+    const text = id => el('#' + id).innerText();
+
+    await page.goto(base.href);
+    await el('.mode-btn[aria-pressed=true]').waitFor();
+    assert.equal(await page.locator('main svg, [role=dialog] svg').count(), 4);
+    assert.ok(await page.evaluate(async () => {
+        const faces = ['400 16px Jua', '700 16px Fredoka', '700 16px "Noto Sans KR"'];
+        const loaded = await Promise.all(faces.map(font => document.fonts.load(font, 'ABC보카팡')));
+        return loaded.every(group => group.length > 0);
+    }));
+    await click('open-briefing');
+    await el('#modal-briefing').waitFor();
+    await page.keyboard.press('Escape');
+    await click('open-teacher');
+    assert.equal(await el('#teacher-presets button').count(), 6);
+    await el('#teacher-pack-title').fill('내 단어장');
+    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nSUN,해,🌞');
+    await click('apply-pack');
+    await page.reload();
+    await el('#ui-pack-name').getByText('내 단어장').waitFor();
+    await el('[data-mode=quiz]').click();
+    await el('[data-time="0"]').click();
+    await click('home-freemove');
+    await click('open-teacher');
+    await el('#teacher-pack-title').fill('교실 🐣');
+    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nSUN,<b>해</b>,🌞');
+    await click('share');
+    const url = await el('#share-url').inputValue();
+    assert.ok(url.startsWith(base.href + '#lesson='));
+    // SVG를 실제 픽셀로 렌더링하고 독립적인 디코더로 값을 확인한다.
+    await page.addScriptTag({ path: 'node_modules/jsqr/dist/jsQR.js' });
+    const decoded = await el('#share-qr svg').evaluate(async svg => {
+        const image = new Image();
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        const n = svg.viewBox.baseVal.width * 6;
+        canvas.width = canvas.height = n;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0, n, n);
+        return window.jsQR(ctx.getImageData(0, 0, n, n).data, n, n)?.data;
+    });
+    assert.equal(decoded, url);
+    for (const legacy of ['vocapang.html', 'vocapang_game.html']) {
+        await page.goto(base.href + legacy + '?class=3' + new URL(url).hash, { waitUntil: 'commit' });
+        await page.waitForURL(base.href + 'index.html?class=3' + new URL(url).hash);
+        await el('#ui-pack-name').getByText('교실 🐣').waitFor();
+        assert.equal(await el('[data-mode=quiz]').getAttribute('aria-pressed'), 'true');
+        assert.match(await text('btn-home-freemove'), /완성 시만/);
+    }
+    console.log('글꼴, 대화상자, 저장, 공유 링크, QR 판독, 이전 주소 2개 통과');
+
+    await click('start-game');
+    assert.equal(await text('ui-timer'), '∞');
+    assert.equal(await el('#ui-target-cards button').count(), 3);
+    assert.match(await text('ui-target-cards'), /_/);
+    assert.equal(await el('#ui-target-cards b').count(), 0);
+    await click('wordlist');
+    assert.equal(await el('#wordlist-items button').count(), 3);
+    assert.equal(await el('#wordlist-items b').count(), 0);
+    await page.keyboard.press('Escape');
+    await click('home-from-game');
+    await page.goto(base.href);
+    await page.reload();
+    await el('#ui-pack-name').getByText('내 단어장').waitFor();
+
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1024, 768], [1920, 1080]]) {
+        await page.setViewportSize({ width, height });
+        await click('start-game');
+        assert.equal(await el('#game-board .alpha-tile').count(), 36);
+        assert.equal(await el('#game-board').evaluate(b => getComputedStyle(b).gridTemplateColumns.split(' ').length), 6);
+        assert.ok(await el('#game-board').evaluate(b => {
+            const rect = b.getBoundingClientRect();
+            return rect.left >= 0 && rect.right <= innerWidth && document.body.scrollWidth <= innerWidth;
+        }));
+        await click('home-from-game');
+    }
+    console.log('모바일, 태블릿, 전자칠판 5개 해상도와 공유 설정 복원 통과');
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await el('[data-mode=listen]').click();
+    await click('start-game');
+    assert.match(await text('ui-target-cards'), /글자 듣기/);
+    await click('sound-toggle');
+    assert.match(await text('btn-sound-toggle'), /느리게/);
+    await el('#ui-target-cards button').first().click();
+    await click('sound-toggle');
+    assert.match(await text('btn-sound-toggle'), /음소거/);
+    await page.keyboard.press('p');
+    await el('#modal-pause').waitFor();
+    const paused = await text('ui-timer');
+    await page.waitForTimeout(1100);
+    assert.equal(await text('ui-timer'), paused);
+    await click('resume-game');
+    await click('shuffle');
+    await click('hint');
+    const hints = await el('.tile-hint').evaluateAll(tiles => tiles.map(t => `[data-r="${t.dataset.r}"][data-c="${t.dataset.c}"]`));
+    assert.equal(hints.length, 2);
+    for (const selector of hints) await el(selector).tap();
+    await page.waitForFunction(() => Number(document.querySelector('#ui-score').textContent.replaceAll(',', '')) > 0);
+    await click('finish-early');
+    await el('#screen-result').waitFor();
+    const score = await text('res-score');
+    assert.equal(await text('ui-score'), score);
+    assert.ok(await el('#res-review-cleared button').count() > 0);
+    await click('play-all-tts');
+    await click('play-all-tts');
+    await click('replay');
+    assert.equal(await text('ui-score'), '0');
+    await click('home-from-game');
+    await page.reload();
+    await el('.mode-btn[aria-pressed=true]').waitFor();
+    assert.equal(await text('ui-best-score'), score);
+    assert.deepEqual(errors, []);
+    console.log('리스닝, 소리 전환, 일시정지, 힌트, 터치 교환, 득점, 복습, 재시작, 최고 점수 복원 통과');
+} finally {
+    await browser?.close();
+    await server.close();
+}
