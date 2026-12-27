@@ -1,4 +1,7 @@
-import { state, ROWS, COLS } from './state.js';
+import { state } from './state.js';
+import { BOSS_GOAL, bossGroup, bossHit } from './core/library.js';
+import { saveLibrary } from './data/libraryStore.js';
+import { setInfo } from './data/presets.js';
 import { sound } from './audio/soundEngine.js';
 import { clearParticles, spawnBurst } from './fx/particleCanvas.js';
 import { slidePair, playBlast, flyToCard, clearEffects } from './fx/gameEffects.js';
@@ -45,14 +48,14 @@ export function handleTouchEnd(e) {
     const { r, c } = state.touchStart;
     state.touchStart = null;
 
-    // 손가락을 24px 이상 밀었을 때 상하좌우 스와이프 스왑
-    if (Math.abs(dx) > 24 || Math.abs(dy) > 24) {
+    const threshold = Math.min(24, $('game-board').clientWidth / state.grid.length * .5);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > threshold) {
         let nr = r;
         let nc = c;
         if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
         else nr += dy > 0 ? 1 : -1;
 
-        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        if (state.grid[nr]?.[nc]) {
             state.selectedCell = null;
             updateSelectionVisuals();
             performSwap(r, c, nr, nc);
@@ -147,17 +150,26 @@ async function performSwap(r1, c1, r2, c2) {
     if (token !== state.sessionToken) return;
     setBoardBusy(false);
     if (state.finishAfterMove && state.timeLeft <= 0) return endGame(true);
+    if (state.isBoss && state.bossHits === BOSS_GOAL) return endGame();
     state.finishAfterMove = false;
     resetIdleHintTimer();
 }
 
 function noteProgress(matches, chainLevel) {
     const directWords = chainLevel === 1 ? matches.map(m => m.wordObj.en) : [];
+    if (state.isBoss) state.bossHits = bossHit(state.bossHits, directWords);
+    const award = state.isBoss && state.bossHits === BOSS_GOAL ? state.library.crowns
+        : state.seasonal && state.missions > 0 ? state.library.stamps : null;
+    const awardId = state.seasonal ? setInfo(state.currentPack).id : state.currentPack.id;
+    if (award && !award.includes(awardId)) {
+        award.push(awardId);
+        if (!saveLibrary(state.library)) state.progressSaved = false;
+    }
     const { progress, unlocked } = recordProgress(state.progress, directWords, state.currentPack, state.combo, state.isFever);
     if (!directWords.length && !unlocked.length) return;
     state.progress = progress;
     state.newBadges.push(...unlocked);
-    state.progressSaved = saveProgress(progress);
+    state.progressSaved = saveProgress(progress) && state.progressSaved;
 }
 
 function cheer(round, first, level) {
@@ -165,7 +177,9 @@ function cheer(round, first, level) {
     const word = first ? first.en + ' · ' + first.ko : round.blast.combo;
     const mood = state.isFever ? 'fever' : level >= 3 ? 'spin' : state.combo >= 7 ? 'crown' : 'cheer';
     let text = word;
-    if (round.newTargets) text = '🎁 미션 성공! 자석을 받았어요. 🧲 +1';
+    if (state.isBoss && first && level === 1) text = word + ' · 👑 ' + state.bossHits + '번째 성공!';
+    else if (state.seasonal && round.newTargets && state.missions === 1) text = '🎉 행사 도장과 자석을 받았어요!';
+    else if (round.newTargets) text = '🎁 미션 성공! 자석을 받았어요. 🧲 +1';
     else if (round.startFever) text = '🔥 피버 시작! 10초 동안 점수 두 배!';
     else if (level > 1) text = level + '연쇄! ' + word;
     else if (round.blast.combo) text = round.blast.combo + '! +' + round.gainedScore + '점';
@@ -384,6 +398,9 @@ export function startGame() {
     state.isFever = false;
     state.clearedWordsMap = {};
     state.totalClearedCount = 0;
+    state.bossHits = 0;
+    state.isBoss = Boolean(bossGroup(state.currentPack.id));
+    state.seasonal = setInfo(state.currentPack)?.category === '계절 행사';
     state.timeLeft = state.timeLimit;
 
     state.doneTargets = [];
@@ -409,7 +426,11 @@ export function startGame() {
     renderGrid(true);
     startTimers();
     const [, title] = missionTheme(state.currentPack);
-    setMascotMood('hello', title + '! 목표 카드를 눌러 발음을 들어요.', 3200);
+    const greeting = state.isBoss ? '👑 단어를 직접 ' + BOSS_GOAL + '번 만들면 보스를 이겨요!'
+        : state.seasonal ? '목표 3개를 모아 행사 도장을 받아요!'
+        : state.grid.length > 6 ? '긴 단어 도전! 한 줄에 단어를 완성해요.'
+        : title + '! 목표 카드를 눌러 발음을 들어요.';
+    setMascotMood('hello', greeting, 3200);
     resetIdleHintTimer();
 }
 

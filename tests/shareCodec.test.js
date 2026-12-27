@@ -49,7 +49,7 @@ test('입력은 대문자로 정리하고 중복, 빈 줄, 생략한 뜻과 이�
     ]);
     assert.equal(parsePack('', '[보카팡 단어장] 원본\nABC\nCAT\nDOG').title, '원본');
     assert.throws(() => parsePack('제목', 'ABC\nDEF'));
-    assert.throws(() => parsePack('제목', 'DOG\nCAT\nTOOLONG'));
+    assert.throws(() => parsePack('제목', 'DOG\nCAT\nELEVENCHARS'));
 });
 
 test('기존 v2 단어장과 최고 점수 키를 읽고 저장한다', () => {

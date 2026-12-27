@@ -16,7 +16,7 @@ export function validatePack(pack) {
         '서로 다른 영어 단어를 3개 이상 500개 이하로 입력해 주세요.');
     const seen = new Set();
     const words = pack.words.map(w => {
-        check(typeof w?.en === 'string' && /^[A-Z]{3,6}$/.test(w.en) && !seen.has(w.en));
+        check(typeof w?.en === 'string' && /^[A-Z]{3,10}$/.test(w.en) && !seen.has(w.en));
         seen.add(w.en);
         return { en: w.en, ko: text(w.ko, 200), emoji: text(w.emoji, 64) };
     });
@@ -34,7 +34,7 @@ export function parsePack(title, input) {
             continue;
         }
         const [english, ko, emoji] = line.split(/[,:\t]/).map(part => part.trim());
-        check(/^[a-zA-Z]{3,6}$/.test(english), (i + 1) + '번째 줄의 영어 단어를 알파벳 3~6자로 입력해 주세요.');
+        check(/^[a-zA-Z]{3,10}$/.test(english), (i + 1) + '번째 줄의 영어 단어를 알파벳 3~10자로 입력해 주세요.');
         const en = english.toUpperCase();
         if (seen.has(en)) continue;
         seen.add(en);

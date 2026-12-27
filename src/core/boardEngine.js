@@ -1,7 +1,8 @@
 import { ROWS, COLS } from '../state.js';
 
 const pick = (items, random) => items[Math.floor(random() * items.length)];
-const emptyBoard = () => Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+export const boardSize = words => Math.max(ROWS, COLS, ...words.map(w => w.en.length));
+const emptyBoard = size => Array.from({ length: size }, () => Array(size).fill(null));
 const lettersOf = words => words.flatMap(w => [...w.en]);
 const tile = (letter, special = null, isNew = true) => ({ letter, special, isNew });
 
@@ -38,19 +39,42 @@ export function findWordMatches(grid, words) {
 export function findOneSwapHints(grid, words, targets = []) {
     const hints = [];
     const targetSet = new Set(targets.map(t => t.en));
-    for (let r1 = 0; r1 < ROWS; r1++) {
-        for (let c1 = 0; c1 < COLS; c1++) {
-            if (!grid[r1][c1]) continue;
-            for (const [r2, c2] of [[r1, c1 + 1], [r1 + 1, c1]]) {
-                if (!grid[r2]?.[c2] || grid[r1][c1].letter === grid[r2][c2].letter) continue;
-                const moved = swapTiles(grid, r1, c1, r2, c2);
-                const found = findWordMatches(moved, words).filter(m =>
-                    m.cells.some(({ r, c }) => (r === r1 && c === c1) || (r === r2 && c === c2)));
-                if (!found.length) continue;
-                const target = found.find(m => targetSet.has(m.wordObj.en));
-                const word = (target ?? found[0]).wordObj.en;
-                hints.push({ r1, c1, r2, c2, word, priority: (target ? 10 : 0) + word.length });
+    // 교환으로 달라지는 가로·세로 세 줄만 검사한다. 교환 지점을 지나지 않는 기존 단어는 제외한다.
+    const char = cell => cell?.letter ?? ' ';
+    const rows = grid.map(row => row.map(char).join(''));
+    const cols = grid[0].map((_, c) => grid.map(row => char(row[c])).join(''));
+    function check(r1, c1, r2, c2) {
+        const a = grid[r1][c1]?.letter;
+        const b = grid[r2]?.[c2]?.letter;
+        if (!a || !b || a === b) return;
+        let word, priority = 0;
+        function scan(line, first, last, replacement) {
+            const moved = line.slice(0, first) + replacement + line.slice(last + 1);
+            for (const { en } of words) {
+                const score = en.length + (targetSet.has(en) ? 10 : 0);
+                if (score <= priority) continue;
+                const start = moved.indexOf(en, Math.max(0, first - en.length + 1));
+                if (start >= 0 && start <= last) {
+                    word = en;
+                    priority = score;
+                }
             }
+        }
+        if (r1 === r2) {
+            scan(rows[r1], c1, c2, b + a);
+            scan(cols[c1], r1, r1, b);
+            scan(cols[c2], r1, r1, a);
+        } else {
+            scan(rows[r1], c1, c1, b);
+            scan(rows[r2], c1, c1, a);
+            scan(cols[c1], r1, r2, b + a);
+        }
+        if (word) hints.push({ r1, c1, r2, c2, word, priority });
+    }
+    for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < cols.length; c++) {
+            check(r, c, r, c + 1);
+            check(r, c, r + 1, c);
         }
     }
     return hints.sort((a, b) => b.priority - a.priority);
@@ -62,12 +86,13 @@ export function isStuck(grid, words) {
 
 // 비어 있는 칸에만 패턴을 심는다. 배치할 곳이 없으면 null을 반환한다.
 export function trySeedWordPattern(grid, word, pool, random) {
-    if (!/^[A-Z]{3,6}$/.test(word)) return null;
+    const rows = grid.length, cols = grid[0].length;
+    if (!/^[A-Z]{3,10}$/.test(word) || word.length > Math.min(rows, cols)) return null;
     const swap = random() < 0.5;
     const horizontal = random() < 0.55;
     for (let attempt = 0; attempt < 24; attempt++) {
-        const r = Math.floor(random() * (horizontal ? ROWS : ROWS - word.length + 1));
-        const c = Math.floor(random() * (horizontal ? COLS - word.length + 1 : COLS));
+        const r = Math.floor(random() * (horizontal ? rows : rows - word.length + 1));
+        const c = Math.floor(random() * (horizontal ? cols - word.length + 1 : cols));
         const cells = Array.from(word, (_, i) => horizontal ? [r, c + i] : [r + i, c]);
         if (cells.some(([y, x]) => grid[y][x])) continue;
         const next = grid.map(row => row.slice());
@@ -97,13 +122,13 @@ export function trySeedWordPattern(grid, word, pool, random) {
 // 반복 글자가 많은 단어장이라도 이미 완성된 단어로 시작하지 않는다.
 // 가장 짧은 단어의 가운데 한 칸을 비우고, 단어가 생기지 않는 글자로 채운다.
 function fallbackBoard(words, pool, isShuffle) {
-    const grid = emptyBoard();
+    const grid = emptyBoard(boardSize(words));
     const { en } = words.reduce((a, b) => a.en.length <= b.en.length ? a : b);
     const hole = Math.floor(en.length / 2);
     [...en].forEach((letter, c) => { grid[c === hole ? 1 : 0][c] = tile(letter); });
     const alphabet = new Set([...pool, ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']);
-    for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
             if (grid[r][c]) continue;
             for (const letter of alphabet) {
                 grid[r][c] = tile(letter, null, isShuffle);
@@ -120,7 +145,7 @@ export function initBoard({ words, targets = [], timeLimit = 0, isShuffle = fals
     const pool = lettersOf(words);
     let grid;
     for (let retry = 0; retry < 8; retry++) {
-        let candidate = emptyBoard();
+        let candidate = emptyBoard(boardSize(words));
         let seeded = 0;
         for (const { en } of [...targets, ...words]) {
             const result = trySeedWordPattern(candidate, en, pool, random);
@@ -130,7 +155,7 @@ export function initBoard({ words, targets = [], timeLimit = 0, isShuffle = fals
             }
         }
         for (const row of candidate) {
-            for (let c = 0; c < COLS; c++) row[c] ??= tile(pick(pool, random), null, isShuffle);
+            for (let c = 0; c < row.length; c++) row[c] ??= tile(pick(pool, random), null, isShuffle);
         }
         for (let fix = 0; fix < 10; fix++) {
             const match = findWordMatches(candidate, words)[0];
@@ -177,9 +202,9 @@ export function applyGravityAndRefill(grid, { words, targets, timeLimit, cells =
         const { r, c } = spawnSpecial.pos;
         next[r][c] = tile(refill(), spawnSpecial.type);
     }
-    for (let c = 0; c < COLS; c++) {
-        let write = ROWS - 1;
-        for (let r = ROWS - 1; r >= 0; r--) {
+    for (let c = 0; c < grid[0].length; c++) {
+        let write = grid.length - 1;
+        for (let r = grid.length - 1; r >= 0; r--) {
             if (!next[r][c]) continue;
             const rewarded = spawnSpecial?.pos.r === r && spawnSpecial.pos.c === c;
             next[write][c] = { ...next[r][c], isNew: write !== r || rewarded, awarded: false, fall: write - r };

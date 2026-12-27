@@ -1,18 +1,14 @@
-import { WORD_PRESETS } from '../data/presets.js';
+import { setInfo } from '../data/presets.js';
+import { bossGroup } from './library.js';
 
-const themes = {
-    g3_animals: ['🐾', '동물 친구 구출'],
-    g3_fruits: ['🧺', '과일 바구니 채우기'],
-    g4_school: ['🎒', '학교 가방 꾸리기'],
-    g4_colors: ['🌈', '무지개 완성하기'],
-    g5_actions: ['🏅', '운동회 도전'],
-    g6_world: ['🌟', '꿈의 별 모으기'],
-};
-
-// 기존 수업 링크와 편집기에서 적용한 프리셋은 id가 custom일 수 있다.
 export function missionTheme(pack) {
-    const preset = WORD_PRESETS.find(p => p.id === pack.id || p.title === pack.title);
-    return themes[preset?.id] ?? ['🎁', '단어 보물 찾기'];
+    const info = setInfo(pack);
+    if (info) return [info.icon, info.mission];
+    if (bossGroup(pack.id)) return ['👑', '보스 도전'];
+    if (pack.id === 'mix') return ['🎲', '혼합 단어 찾기'];
+    if (/^weak-[3-6]$/.test(pack.id)) return ['💡', '약한 단어 복습'];
+    if (/^random-[3-6]$/.test(pack.id)) return ['🎯', '학년 총정리'];
+    return ['🎁', '단어 보물 찾기'];
 }
 
 export function drawTargets(words, rng, collected = {}) {

@@ -1,3 +1,7 @@
+import { setInfo } from './data/presets.js';
+import { bossPack } from './core/library.js';
+import { openLibrary, bindLibrary } from './ui/library.js';
+import { loadLibrary, rememberPack } from './data/libraryStore.js';
 import { loadProgress } from './data/progress.js';
 import { openCollection } from './ui/collection.js';
 import { state } from './state.js';
@@ -9,8 +13,8 @@ import {
     syncSettingsUI, syncSoundButtonUI, syncHomePackUI, toggleReadAllTTS, showToast,
 } from './ui/renderer.js';
 import {
-    openModal, closeAllModals, openPauseModal, openWordlistModal, openTeacherModal,
-    openShareModal, copyLesson, applyCustomWordPack,
+    openModal, closeAllModals, openPauseModal, openWordlistModal, returnFromShare,
+    openShareModal, copyLesson, applyCustomWordPack, applyPack,
 } from './ui/modals.js';
 import {
     startGame, resumeGame, goHome, endGame, shuffleBoard, useMagnet, ensurePlayable,
@@ -56,7 +60,7 @@ function bindBoard() {
 function closeDialog() {
     if (state.isPaused) resumeGame();
     else if (!$('modal-book').classList.contains('hidden')) { sound.stopSpeech(); closeAllModals(); }
-    else if (!$('modal-share').classList.contains('hidden')) openModal('modal-teacher');
+    else if (!$('modal-share').classList.contains('hidden')) returnFromShare();
     else closeAllModals();
 }
 
@@ -101,7 +105,8 @@ function bindEvents() {
     click('collection', openCollection);
     click('result-book', openCollection);
     click('close-book', closeDialog);
-    click('open-teacher', openTeacherModal);
+    click('open-teacher', openLibrary);
+    bindLibrary();
     click('open-briefing', () => openModal('modal-briefing'));
     click('home-from-game', goHome);
     click('sound-toggle', () => {
@@ -120,6 +125,12 @@ function bindEvents() {
     click('wordlist', openWordlistModal);
     click('play-all-tts', toggleReadAllTTS, false);
     click('replay', startGame);
+    click('next-boss', () => {
+        const info = setInfo(state.currentPack);
+        if (!info?.grade) return;
+        applyPack(bossPack(info.grade, Math.ceil(info.unit / 3), Math.random, state.progress.words));
+        startGame();
+    });
     click('result-home', goHome);
     click('resume-game', resumeGame);
     click('pause-home', goHome);
@@ -149,6 +160,11 @@ function loadLesson() {
 
 Object.assign(state, loadStorage());
 state.progress = loadProgress();
+state.library = loadLibrary();
+// 도서관 도입 전 마지막으로 저장된 맞춤 단어장도 보관한다.
+if (state.currentPack.id === 'custom' && !state.library.mine.some(p => p.title === state.currentPack.title)) {
+    rememberPack(state.library, state.currentPack);
+}
 syncHomePackUI();
 syncSettingsUI();
 syncSoundButtonUI();

@@ -826,12 +826,17 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 }
 #ui-target-cards button > div { overflow-wrap: anywhere; max-width: 100%; font-size: .875rem; line-height: 1.35; }
 #ui-target-cards button > div:first-child { font-size: 1.4rem; line-height: 1; }
-/* 6글자 단어와 퀴즈 빈칸도 카드 너비 안에서 한 줄로 읽도록 한다. */
+/* 긴 단어와 퀴즈 빈칸도 카드 너비 안에서 한 줄로 읽도록 한다. */
 #ui-target-cards .font-alpha {
-    font-size: min(1.55rem, 20cqw);
+    font-size: min(1.55rem, 20cqw, 128cqw / var(--letters));
+    white-space: nowrap;
     line-height: 1.25;
 }
-#ui-target-cards .quiz-blanks { font-size: min(1.1rem, 16cqw); letter-spacing: 0; }
+#ui-target-cards .quiz-blanks { font-size: min(1.1rem, 16cqw, 85cqw / var(--letters)); letter-spacing: 0; }
+#ui-target-cards .long-clue {
+    width: 97%; display: flex; align-items: baseline; gap: 2.5cqw; font-size: min(1.3rem, 17cqw);
+}
+.long-clue i { flex: 1; border-bottom: max(1.5px, .11em) solid currentColor; }
 /* 복습과 단어 설정 */
 [role="dialog"] { background: #072553ab; }
 [role="dialog"] h3, #screen-result h2 { color: var(--ink); font-size: 1.8rem; line-height: 1.3; }
@@ -856,20 +861,6 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 #pause-blackboard-words .font-alpha { font-size: 1.3rem; }
 #teacher-pack-title, #teacher-word-input { font: 500 1rem/1.5 var(--body-font); }
 #teacher-word-input { min-height: 7rem; height: 8rem; }
-#teacher-presets button { background: #f6faff; border-color: #d5e6f3; padding: .48rem .75rem; }
-#teacher-presets small { display: block; color: #385575; font-size: .79rem; }
-#teacher-presets button[aria-pressed="true"] {
-    background: #d3efff;
-    border-color: #008cff;
-    box-shadow: inset 0 0 0 1px #008cff, 0 3px 0 #8ecaf2;
-}
-#teacher-presets button[aria-pressed="true"]::after {
-    content: '✓';
-    color: #0068c9;
-    float: right;
-    margin-top: -1.8rem;
-}
-#teacher-presets button:hover { border-color: #008cff; }
 #btn-reset-pack { min-height: 2rem; }
 #btn-result-home { border-radius: 3rem; }
 #res-title-badge { font-size: 1rem; }
@@ -887,12 +878,10 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     #mascot-speech { font-size: .85rem; }
     .targets { font-size: .81rem; }
     [role="dialog"] h3 { font-size: 1.45rem; }
-    #teacher-presets button { padding: .45rem; font-size: .9rem; }
     [role="dialog"] .jelly-action { font-size: 1rem; }
 }
 @media (max-width: 370px) {
     .game-nav button, .tools button { font-size: .875rem; }
-    #teacher-presets button { font-size: .83rem; }
     #res-review-missed { display: flex; }
     #btn-play-all-tts { padding-inline: .31rem; }
     #screen-result .scoreboard .font-alpha { font-size: 1.2rem; }
@@ -1234,7 +1223,8 @@ body.fever-on {
 #book-stickers button:not(:disabled) {
     color: #154175; border: 1px solid #9fceff; background: white; box-shadow: 0 3px #bfdbfe;
 }
-#book-stickers .font-alpha { font-size: min(4vw, 1.15rem); }
+#book-stickers button { container-type: inline-size; }
+#book-stickers .font-alpha { font-size: min(4vw, 1.15rem, 125cqw / var(--letters)); white-space: nowrap; }
 #book-stickers small { font-size: .8rem; color: #965000; }
 #book-save-info { margin-top: .95rem; }
 @media (max-width: 360px) {

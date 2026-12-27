@@ -78,7 +78,7 @@ test('모든 프리셋의 시작 보드와 섞기에는 프리매치 없이 유�
             const timeLimit = seed % 2 ? 90 : 0;
             const options = { words, targets: words.slice(0, 3), timeLimit, isShuffle: !timeLimit };
             const grid = initBoard(options, randomStream(seed));
-            assert.equal(grid.flat().length, 36);
+            assert.equal(grid.flat().length, Math.max(6, ...words.map(w => w.en.length)) ** 2);
             assert.equal(grid.flat().filter(t => t.special === 'time').length, timeLimit ? 1 : 0);
             assert.deepEqual(findWordMatches(grid, words), []);
             const hints = findOneSwapHints(grid, words);

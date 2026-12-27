@@ -1,19 +1,18 @@
-import { ROWS, COLS } from '../state.js';
 import { applyGravityAndRefill, findOneSwapHints, findWordMatches, initBoard, trySeedWordPattern } from './boardEngine.js';
 
 const pick = (items, rng) => items[Math.floor(rng() * items.length)];
 
 // 위에서 새로 내려오는 타일만으로 연결할 수 있는 가로·세로 구간.
-function landingLanes(cells) {
-    const heights = Array(COLS).fill(0);
+function landingLanes(cells, size) {
+    const heights = Array(size).fill(0);
     for (const cell of cells) heights[cell.c]++;
     const lanes = [];
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < size; c++) {
         if (heights[c] >= 3) lanes.push(Array.from({ length: heights[c] }, (_, r) => ({ r, c })));
     }
-    for (let r = 0; r < ROWS; r++) {
+    for (let r = 0; r < size; r++) {
         let row = [];
-        for (let c = 0; c <= COLS; c++) {
+        for (let c = 0; c <= size; c++) {
             if (heights[c] > r) row.push({ r, c });
             else {
                 if (row.length >= 3) lanes.push(row);
@@ -47,9 +46,9 @@ function guideRefill(grid, options, rng) {
     if (findWordMatches(grid, words).length) return grid;
     const auto = chainLevel === 1 && matchedWords.length && rng() < (isFever ? .34 : .23);
     const hints = findOneSwapHints(grid, words, targets);
-    const targetHint = hints.some(h => h.priority >= 10);
+    const targetHint = hints.some(h => targets.some(t => t.en === h.word));
     if (!auto && hints.length && (targetHint || (!isFever && rng() < .35))) return grid;
-    const lanes = landingLanes(cells);
+    const lanes = landingLanes(cells, grid.length);
     const max = Math.max(0, ...lanes.map(l => l.length));
     const eligible = w => w.en.length <= max && !matchedWords.includes(w.en);
     const objectives = targets.filter(eligible);
@@ -85,12 +84,13 @@ export function refillRound(grid, options, rng) {
 // 자석은 아직 못 찾은 목표 한 개를 한 번의 교환으로 완성할 수 있게 모은다.
 export function magnetBoard(grid, words, targets, rng) {
     if (!targets.length) return null;
+    const size = grid.length;
     const remaining = [...targets];
     while (remaining.length) {
         const [word] = remaining.splice(Math.floor(rng() * remaining.length), 1);
-        for (let i = 0; i < ROWS + COLS; i++) {
-            const line = i < ROWS ? Array.from({ length: COLS }, (_, c) => ({ r: i, c }))
-                : Array.from({ length: ROWS }, (_, r) => ({ r, c: i - ROWS }));
+        for (let i = 0; i < size * 2; i++) {
+            const line = i < size ? Array.from({ length: size }, (_, c) => ({ r: i, c }))
+                : Array.from({ length: size }, (_, r) => ({ r, c: i - size }));
             const next = plant(grid, line, word.en, false, rng);
             if (next && !findWordMatches(next, words).length) return next;
         }
@@ -110,9 +110,10 @@ export function magnetBoard(grid, words, targets, rng) {
 
 // 자동 복구로 이미 얻은 특수 블록이 사라지지 않도록 한다.
 export function remixBoard(grid, options, rng) {
+    const size = grid.length;
     const next = initBoard({ ...options, isShuffle: true, timeLimit: 0 }, rng);
-    for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) next[r][c].special = grid[r][c].special;
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) next[r][c].special = grid[r][c].special;
     }
     return next;
 }

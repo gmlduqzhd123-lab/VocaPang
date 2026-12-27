@@ -7,6 +7,10 @@ export const COMBO_WINDOW_MS = 8000;
 export const state = {
     currentPack: WORD_PRESETS[0],
     bestScore: 0,
+    library: null,
+    bossHits: 0,
+    isBoss: false,
+    seasonal: false,
 
     mode: 'easy',               // 'easy' | 'quiz' | 'listen'
     swapScope: 'adjacent',      // 상하좌우 인접 스왑 고정
@@ -14,7 +18,7 @@ export const state = {
     timeLimit: 90,              // 60 | 90 | 120 | 0(무제한)
     timeLeft: 90,
 
-    grid: [],                   // 6x6 타일 객체 배열
+    grid: [],                   // 6×6 기본, 긴 단어는 최대 10×10
     selectedCell: null,
     doneTargets: [],
     missions: 0,

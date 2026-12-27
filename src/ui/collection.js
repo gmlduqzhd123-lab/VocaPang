@@ -1,3 +1,5 @@
+import { setInfo } from '../data/presets.js';
+import { BOSS_GOAL, bossReady, rating } from '../core/library.js';
 import { state } from '../state.js';
 import { ACHIEVEMENTS, mastery } from '../data/progress.js';
 import { sound } from '../audio/soundEngine.js';
@@ -23,6 +25,7 @@ export function openCollection() {
         const count = words[w.en] || 0;
         const sticker = document.createElement('button');
         sticker.type = 'button';
+        sticker.style.setProperty('--letters', w.en.length);
         sticker.disabled = !count;
         if (count) {
             const level = mastery(count);
@@ -43,6 +46,24 @@ export function openCollection() {
 
 export function renderAwards(bonus, best) {
     const summary = ['보물상자 ' + state.missions + '개'];
+    const info = setInfo(state.currentPack);
+    const challenge = $('btn-next-boss');
+    challenge.hidden = true;
+    $('res-heading').textContent = '수업 미션 완료!';
+    if (state.isBoss) {
+        const won = state.bossHits === BOSS_GOAL;
+        $('res-heading').textContent = won ? '👑 보스 격파!' : '보스전 복습';
+        summary.unshift('직접 성공 ' + state.bossHits + '/' + BOSS_GOAL + (won ? ' · 왕관 획득' : ''));
+    } else if (info) {
+        const { count, stars } = rating(info, state.progress.words);
+        summary.push('★'.repeat(stars) + '☆'.repeat(3 - stars) + ' ' + count + '/12 수집');
+        if (state.seasonal && state.missions > 0) summary.push(info.icon + ' 행사 도장 획득!');
+        const group = Math.ceil(info.unit / 3);
+        if (info.grade && bossReady(info.grade, group, state.progress.words)) {
+            challenge.hidden = false;
+            challenge.textContent = '👑 ' + info.grade + '학년 ' + (group * 3 - 2) + '~' + (group * 3) + '단원 보스에 도전!';
+        }
+    }
     if (best) summary.unshift('🏆 최고 기록!');
     if (bonus) summary.push('남은 아이템 +' + bonus + '점');
     if (state.isFever) summary.push('피버 +' + state.feverBonus + '점');

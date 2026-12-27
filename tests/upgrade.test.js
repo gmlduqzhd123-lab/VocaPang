@@ -135,14 +135,14 @@ test('자석으로 같은 글자의 목표도 한 수에 맞힐 수 있고 섞�
     assert.deepEqual(grid, before);
 });
 
-test('여섯 프리셋의 기존 수업 링크와 맞춤 단어장에 해당하는 미션이 열린다', () => {
+test('전체 프리셋의 기존 수업 링크와 맞춤 단어장에 해당하는 미션이 열린다', () => {
     const titles = new Set();
     for (const pack of WORD_PRESETS) {
         const theme = missionTheme(pack);
         titles.add(theme[1]);
         assert.deepEqual(missionTheme({ ...pack, id: 'custom' }), theme);
     }
-    assert.equal(titles.size, 6);
+    assert.equal(titles.size, 60);
     assert.equal(missionTheme({ id: 'constructor' })[1], '단어 보물 찾기');
     assert.deepEqual([1, 2, 3, 5, 7, 10].map(comboPraise),
         ['GOOD!', 'GREAT!', 'AMAZING!', 'FANTASTIC!', 'EXCELLENT!', 'SUPER STAR!']);

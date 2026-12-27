@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+import { checkLibrary } from './check-library.mjs';
 
 const server = process.env.STATIC_PORT ? null : await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
 const base = new URL('/VocaPang/', server?.resolvedUrls.local[0] ?? 'http://127.0.0.1:' + Number(process.env.STATIC_PORT));
@@ -61,16 +62,18 @@ try {
     await el('#modal-briefing').waitFor();
     await page.keyboard.press('Escape');
     await click('open-teacher');
-    assert.equal(await el('#teacher-presets button').count(), 6);
-    await el('#teacher-presets button').nth(2).click();
-    assert.equal(await el('#teacher-presets button[aria-pressed=true]').count(), 1);
-    await click('apply-pack');
+    assert.equal(await el('#teacher-presets .shelf-card').count(), 12);
+    await el('[data-filter="4"]').click();
+    await el('[data-pack=g4_school]').click();
+    assert.equal(await el('#teacher-presets .shelf-card[aria-pressed=true]').count(), 1);
+    await click('library-apply');
     assert.equal(await text('ui-pack-name'), '교실 물건');
     assert.equal(await text('ui-pack-grade'), '4학년');
     await click('start-game');
     assert.match(await text('mission-title'), /학교 가방/);
     await click('home-from-game');
     await click('open-teacher');
+    await click('edit-set');
     assert.match(await el('#teacher-pack-title').inputValue(), /4학년 1단원/);
     await el('#teacher-pack-title').fill('내 단어장');
     await el('#teacher-word-input').fill('CAT\nDOG,강아지,🐕‍🦺\nYELLOW,Yellow,🟡');
@@ -90,6 +93,7 @@ try {
     await click('home-from-game');
     await click('home-freemove');
     await click('open-teacher');
+    await click('edit-set');
     await el('#teacher-pack-title').fill('교실 🐣');
     await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,,🐕‍🦺\nWINTER,<b>겨울</b>,⛄');
     await click('share');
@@ -244,8 +248,9 @@ try {
     await page.goto(base.href);
     await el('.mode-btn[aria-pressed=true]').waitFor();
     await click('open-teacher');
-    await el('#teacher-presets button').first().click();
-    await click('apply-pack');
+    await el('[data-filter="3"]').click();
+    await el('[data-pack=g3_animals]').click();
+    await click('library-apply');
     await click('start-game');
     let usedMagnet = false, sawFever = false;
     for (let i = 0; i < 12 && !(usedMagnet && sawFever); i++) {
@@ -285,11 +290,17 @@ try {
     await click('collection');
     assert.ok(await el('#book-stickers button:enabled').count() > 0);
     await click('close-book');
+    await click('open-teacher');
+    await el('[data-view=special]').click();
+    assert.equal(await el('#teacher-presets .shelf-card').count(), 12);
+    await click('close-library');
     await click('start-game');
     assert.equal(await el('#game-board .alpha-tile').count(), 36);
     await page.context().setOffline(false);
     assert.deepEqual(errors, []);
     console.log('오프라인 재접속, 스티커 유지와 게임 시작 통과');
+    await page.close();
+    await checkLibrary(browser, base);
 } finally {
     await browser?.close();
     await server?.close();

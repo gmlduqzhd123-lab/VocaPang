@@ -1,5 +1,3 @@
-import { COLS, ROWS } from '../state.js';
-
 export const ITEMS = {
     bomb: { icon: '💣', name: '젤리 폭탄' },
     rocket: { icon: '🚀', name: '로켓' },
@@ -16,10 +14,10 @@ export function swapPower(grid, from, to) {
     return { from, to, dir: from.r === to.r ? 'H' : 'V' };
 }
 
-const key = ({ r, c }) => r * COLS + c;
-
 // 한 칸의 효과는 한 번만 발동한다. 폭발 범위에 닿은 다른 아이템은 대기열에서 처리한다.
 export function collectBlast(grid, matches, power = null) {
+    const rows = grid.length, cols = grid[0].length;
+    const key = ({ r, c }) => r * cols + c;
     const cells = new Map();
     const processed = new Set();
     const queue = [];
@@ -28,8 +26,8 @@ export function collectBlast(grid, matches, power = null) {
     let combo = '';
     function add(r, c, dir) {
         const t = grid[r]?.[c];
-        if (!t || cells.has(r * COLS + c)) return;
-        cells.set(r * COLS + c, { r, c });
+        if (!t || cells.has(r * cols + c)) return;
+        cells.set(r * cols + c, { r, c });
         if (t.special) queue.push({ r, c, dir });
     }
     const area = ({ r, c }, radius) => {
@@ -39,8 +37,8 @@ export function collectBlast(grid, matches, power = null) {
     };
     function line({ r, c }, dir, width = 0) {
         for (let d = -width; d <= width; d++) {
-            if (dir !== 'V') for (let x = 0; x < COLS; x++) add(r + d, x, 'H');
-            if (dir !== 'H') for (let y = 0; y < ROWS; y++) add(y, c + d, 'V');
+            if (dir !== 'V') for (let x = 0; x < cols; x++) add(r + d, x, 'H');
+            if (dir !== 'H') for (let y = 0; y < rows; y++) add(y, c + d, 'V');
         }
     }
     function activate(type, pos, dir) {
@@ -74,7 +72,7 @@ export function collectBlast(grid, matches, power = null) {
         if (types.every(t => t === 'rainbow')) {
             combo = '무지개 대폭발';
             effect = 'clear';
-            area(to, Math.max(ROWS, COLS));
+            area(to, Math.max(rows, cols));
         } else if (types.includes('rainbow')) {
             const other = a.special === 'rainbow' ? b : a;
             const transform = other.special === 'time' ? null : other.special;

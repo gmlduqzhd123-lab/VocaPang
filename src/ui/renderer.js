@@ -1,5 +1,7 @@
-import { state, ROWS, COLS, COMBO_WINDOW_MS } from '../state.js';
-import { WORD_PRESETS } from '../data/presets.js';
+import { BOSS_GOAL } from '../core/library.js';
+import { boardSize } from '../core/boardEngine.js';
+import { state, COMBO_WINDOW_MS } from '../state.js';
+import { setInfo } from '../data/presets.js';
 import { ITEMS } from '../core/specials.js';
 import { missionTheme } from '../core/mission.js';
 import { FEVER_MS } from '../core/scoreEngine.js';
@@ -40,33 +42,26 @@ export function showScreen(name) {
 }
 
 // 저장·공유할 때는 교과서 단원명을 그대로 유지하고, 좁은 카드에만 짧은 이름을 쓴다.
-const packLabels = {
-    g3_animals: '동물 친구들',
-    g3_fruits: '과일과 음식',
-    g4_school: '교실 물건',
-    g4_colors: '색깔과 날씨',
-    g5_actions: '동작 동사',
-    g6_world: '꿈과 감정',
-};
-
-export function packSummary({ title, words }) {
-    const preset = WORD_PRESETS.find(p => p.title === title);
+export function packSummary(pack) {
+    const preset = setInfo(pack);
+    const size = boardSize(pack.words);
     return {
-        label: packLabels[preset?.id] ?? title,
-        grade: preset ? preset.title.split(' ')[0] : '',
-        count: `${words.length}단어`,
-        icon: preset?.id === 'g3_animals' ? '' : preset?.words[0].emoji ?? '📚',
+        label: preset?.label ?? pack.title,
+        grade: size > 6 ? size + '칸' : preset ? (preset.grade ? preset.grade + '학년' : '특별') : '',
+        count: pack.words.length + '단어',
+        icon: preset?.id === 'g3_animals' ? '' : preset?.icon ?? (pack.id.startsWith('boss-') ? '👑' : '📚'),
     };
 }
 
 export function syncHomePackUI() {
     const { label, grade, count, icon } = packSummary(state.currentPack);
     $('ui-pack-name').textContent = label;
+    $('ui-pack-name').classList.toggle('long-name', label.length > 6);
     $('ui-pack-grade').textContent = grade;
     $('ui-pack-count').textContent = count;
     $('pack-art').classList.toggle('toy-cat', !icon);
     $('pack-art').textContent = icon;
-    $('btn-open-teacher').title = `단어 설정 · ${state.currentPack.title}`;
+    $('btn-open-teacher').title = `단어 도서관 · ${state.currentPack.title}`;
     $('ui-best-score').textContent = state.bestScore.toLocaleString();
     $('best-record').hidden = !state.bestScore;
 }
@@ -160,6 +155,7 @@ export function renderTargetCards(popIndices = []) {
         } ${isNew ? 'target-card-new' : ''}`;
 
         const done = state.doneTargets.includes(w.en);
+        card.style.setProperty('--letters', w.en.length);
         card.classList.toggle('mission-done', done);
         card.title = done ? '완료! 다시 듣기' : '누르면 발음과 첫 글자 힌트';
         if (done || state.mode === 'easy') {
@@ -171,11 +167,14 @@ export function renderTargetCards(popIndices = []) {
         } else if (state.mode === 'quiz') {
             // 뜻을 생략한 단어는 기존 저장본과 공유 링크에도 영어 철자가 뜻으로 들어 있다.
             const clue = w.ko.trim().toUpperCase() === w.en ? `${w.en.length}글자` : w.ko;
-            const blanks = w.en[0] + ' ' + Array(w.en.length - 1).fill('_').join(' ');
+            // 긴 단어는 첫 글자를 줄이지 않고 남은 폭을 같은 크기의 빈칸으로 나눈다.
+            const long = w.en.length > 6;
+            const blanks = long ? w.en[0] + '<i aria-hidden="true"></i>'.repeat(w.en.length - 1)
+                : w.en[0] + ' ' + Array(w.en.length - 1).fill('_').join(' ');
             card.innerHTML = `
                 <div class="text-base leading-none">${escapeText(w.emoji)}</div>
                 <div class="text-slate-800 mt-0.5">${escapeText(clue)}</div>
-                <div class="font-alpha quiz-blanks text-rose-700 mt-0.5">${blanks}</div>
+                <div class="font-alpha quiz-blanks text-rose-700 mt-0.5${long ? ' long-clue' : ''}" aria-label="첫 글자 ${w.en[0]}, ${w.en.length}글자">${blanks}</div>
             `;
         } else {
             card.innerHTML = `
@@ -227,10 +226,15 @@ export function renderGrid(animateDrops = false) {
     const board = $('game-board');
     if (!board) return;
     const focused = board.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const size = state.grid.length;
+    board.style.setProperty('--side', size);
+    board.style.gridTemplateColumns = 'repeat(' + size + ', minmax(0, 1fr))';
+    board.classList.toggle('expanded', size > 6);
+    board.setAttribute('aria-label', size + '행 ' + size + '열 알파벳 퍼즐판');
     board.innerHTML = '';
 
-    for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
             const tile = state.grid[r][c];
             const cellEl = document.createElement('button');
             cellEl.type = 'button';
@@ -258,7 +262,7 @@ export function renderGrid(animateDrops = false) {
         }
     }
     if (animateDrops) {
-        const step = board.children[COLS].offsetTop - board.children[0].offsetTop;
+        const step = board.children[size].offsetTop - board.children[0].offsetTop;
         board.style.setProperty('--row-step', step + 'px');
     }
     updateSelectionVisuals();
@@ -281,7 +285,7 @@ export function updateSelectionVisuals() {
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        if (state.grid[nr]?.[nc]) {
             const adjEl = document.querySelector(`[data-r="${nr}"][data-c="${nc}"]`);
             if (adjEl) adjEl.classList.add('tile-adjacent');
         }
@@ -291,7 +295,23 @@ export function updateSelectionVisuals() {
 export function updateHUD() {
     if ($('ui-score')) $('ui-score').textContent = state.score.toLocaleString();
     if ($('ui-combo')) $('ui-combo').textContent = state.combo;
-    if ($('ui-cleared-count')) $('ui-cleared-count').textContent = `${state.totalClearedCount}단어 팡!`;
+    const boss = $('jelly-boss');
+    boss.hidden = !state.isBoss;
+    if (state.isBoss) {
+        boss.dataset.group = state.currentPack.id.at(-1);
+        if (boss.dataset.hits !== String(state.bossHits)) {
+            boss.dataset.hits = state.bossHits;
+            if (state.bossHits && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                boss.animate([{ transform: 'scale(1.14,.8)' }, { transform: 'translateY(-15%) rotate(-15deg)' },
+                    { transform: 'none' }], { duration: 360, easing: 'ease-out' });
+            }
+        }
+    }
+    const counter = $('ui-cleared-count');
+    counter.classList.toggle('boss-health', state.isBoss);
+    counter.style.setProperty('--hp', 100 * (BOSS_GOAL - state.bossHits) / BOSS_GOAL + '%');
+    counter.textContent = state.isBoss ? '👑 체력 ' + (BOSS_GOAL - state.bossHits) + '/' + BOSS_GOAL
+        : state.totalClearedCount + '단어 팡!';
 
     const timerEl = $('ui-timer');
     if (timerEl) {

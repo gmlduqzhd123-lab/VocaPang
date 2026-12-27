@@ -1,6 +1,8 @@
 import { state } from '../state.js';
 import { sound } from '../audio/soundEngine.js';
-import { WORD_PRESETS } from '../data/presets.js';
+import { boardSize } from '../core/boardEngine.js';
+import { WORD_PRESETS, setInfo } from '../data/presets.js';
+import { rememberPack, saveLibrary } from '../data/libraryStore.js';
 import { lessonURL, parsePack, savePackToStorage } from '../data/shareCodec.js';
 import { $, escapeText } from './dom.js';
 import { packSummary, showToast, syncHomePackUI } from './renderer.js';
@@ -45,6 +47,22 @@ export function openPauseModal() {
     openModal('modal-pause');
 }
 
+const phonicsTips = {
+    special_rhyme: '색칠한 끝소리가 같은 단어를 눌러서 들어 보세요.',
+    special_phonics: 'SH, CH, TH로 시작하는 단어의 첫소리를 비교해 보세요.',
+    special_pairs: '나란히 놓인 두 단어에서 색칠한 글자만 바꿔 읽어 보세요.',
+    special_opposites: '한 줄에 반대말이 한 쌍씩 있어요. 번갈아 눌러 들어 보세요.',
+};
+
+function wordWithFocus(id, words, i) {
+    const { en } = words[i];
+    if (id === 'special_rhyme') return en.slice(0, -2) + '<mark>' + en.slice(-2) + '</mark>';
+    if (id === 'special_phonics') return '<mark>' + en.slice(0, 2) + '</mark>' + en.slice(2);
+    if (id !== 'special_pairs') return en;
+    const pair = words[i % 2 ? i - 1 : i + 1].en;
+    return [...en].map((ch, j) => ch === pair[j] ? ch : '<mark>' + ch + '</mark>').join('');
+}
+
 export function openWordlistModal() {
     if (state.isPlaying && !state.isPaused) {
         state.isPaused = true;
@@ -54,15 +72,20 @@ export function openWordlistModal() {
     $('wordlist-title').textContent = `📖 ${label}`;
     const box = $('wordlist-items');
     if (box) {
+        const { words } = state.currentPack;
+        const id = setInfo(state.currentPack)?.id;
+        $('wordlist-tip').textContent = phonicsTips[id] ?? '시간이 잠시 멈췄어요. 단어를 눌러 발음을 들어 보세요.';
+        box.classList.toggle('paired-words', Boolean(phonicsTips[id]));
+        box.classList.toggle('wide-words', boardSize(words) > 6);
         box.innerHTML = '';
-        state.currentPack.words.forEach((w) => {
+        words.forEach((w, i) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn-3d bg-violet-50 hover:bg-violet-100 rounded-xl p-2 border border-violet-200 flex items-center gap-2 text-left';
             btn.innerHTML = `
                 <span class="text-lg">${escapeText(w.emoji)}</span>
                 <div class="min-w-0">
-                    <div class="font-alpha text-slate-800">${w.en}</div>
+                    <div class="font-alpha text-slate-800">${wordWithFocus(id, words, i)}</div>
                     <div class="text-sm font-semibold text-violet-800">${escapeText(w.ko)}</div>
                 </div>
             `;
@@ -77,56 +100,52 @@ function packWordsToText(words) {
     return words.map((w) => `${w.en},${w.ko},${w.emoji}`).join('\n');
 }
 
-export function openTeacherModal() {
-    const presetsWrap = $('teacher-presets');
-    if (presetsWrap) {
-        presetsWrap.innerHTML = '';
-        WORD_PRESETS.forEach((p) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            const { label, grade, count } = packSummary(p);
-            btn.className = 'btn-3d text-left rounded-xl border font-bold';
-            btn.title = p.title;
-            btn.setAttribute('aria-pressed', String(state.currentPack.title === p.title));
-            btn.innerHTML = `<span>${escapeText(label)}</span><small>${grade} · ${count}</small>`;
-            btn.addEventListener('click', () => {
-                sound.playPop();
-                for (const option of presetsWrap.children) option.setAttribute('aria-pressed', String(option === btn));
-                $('teacher-pack-title').value = p.title;
-                $('teacher-word-input').value = packWordsToText(p.words);
-            });
-            presetsWrap.appendChild(btn);
-        });
-    }
-    $('teacher-pack-title').value = state.currentPack.title;
-    $('teacher-word-input').value = packWordsToText(state.currentPack.words);
+let originalPack;
+export function openTeacherModal(pack = state.currentPack) {
+    originalPack = pack;
+    $('teacher-pack-title').value = pack?.title ?? '';
+    $('teacher-word-input').value = pack ? packWordsToText(pack.words) : '';
     openModal('modal-teacher');
 }
 
 function readDraft() {
-    return parsePack($('teacher-pack-title').value, $('teacher-word-input').value);
+    const title = $('teacher-pack-title').value;
+    const input = $('teacher-word-input').value;
+    // 수정 없이 돌아오면 보스전과 특별 단어장의 규칙을 그대로 유지한다.
+    if (originalPack && title === originalPack.title && input === packWordsToText(originalPack.words)) return originalPack;
+    return parsePack(title, input);
+}
+
+export function applyPack(pack) {
+    state.currentPack = pack;
+    if (location.hash.startsWith('#lesson=')) history.replaceState(null, '', location.pathname + location.search);
+    rememberPack(state.library, pack);
+    const stored = saveLibrary(state.library);
+    const saved = savePackToStorage(pack);
+    syncHomePackUI();
+    closeAllModals();
+    sound.playHint();
+    showToast(saved && stored ? '✅ ' + pack.title + ' · ' + pack.words.length + '단어 적용 완료!'
+        : '지금은 적용했지만 기기에 저장하지 못했어요.');
 }
 
 export function applyCustomWordPack(reset = false) {
     try {
-        const pack = reset ? WORD_PRESETS[0] : readDraft();
-        state.currentPack = pack;
-        if (location.hash.startsWith('#lesson=')) history.replaceState(null, '', location.pathname + location.search);
-        syncHomePackUI();
-        if (reset) openTeacherModal();
-        else closeAllModals();
-        sound.playHint();
-        const saved = savePackToStorage(pack);
-        showToast(saved ? `✅ "${pack.title}" (${pack.words.length}단어) 적용 완료!`
-            : '단어장을 적용했어요. 브라우저 저장이 차단되어 새로고침하면 사라져요.');
+        applyPack(reset ? WORD_PRESETS[0] : readDraft());
     } catch (error) {
         showToast(error.message);
     }
 }
 
-export function openShareModal() {
+let shareBack;
+export function returnFromShare() {
+    openModal(shareBack);
+}
+
+export function openShareModal(selected) {
     try {
-        const pack = readDraft();
+        shareBack = selected ? 'modal-library' : 'modal-teacher';
+        const pack = selected ?? readDraft();
         const url = lessonURL(location.href, pack, state);
         const mode = { easy: '스펠링', quiz: '퀴즈', listen: '듣기' }[state.mode];
         const time = state.timeLimit ? state.timeLimit + '초' : '무제한';
