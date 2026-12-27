@@ -1,15 +1,4 @@
 @font-face {
-    font-family: 'Bagel Fat One';
-    src: url('./fonts/bagel-fat-one-korean-400-normal.woff2') format('woff2');
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Bagel Fat One';
-    src: url('./fonts/bagel-fat-one-latin-400-normal.woff2') format('woff2');
-    font-display: swap;
-    unicode-range: U+0000-00FF;
-}
-@font-face {
     font-family: 'Jua';
     src: url('./fonts/jua-korean-400-normal.woff2') format('woff2');
     font-display: swap;
@@ -49,7 +38,11 @@
 :root {
     --ink: #081e49;
     --blue: #008cff;
-    --display: 'Bagel Fat One', 'Jua', 'Noto Sans KR', sans-serif;
+    --body-font: 'Noto Sans KR', sans-serif;
+    --display: 'Jua', var(--body-font);
+    --alphabet: 'Fredoka', var(--display);
+    /* 하나의 굵기만 있는 주아체에 브라우저가 굵은 획을 덧그리지 않게 한다. */
+    font-synthesis: none;
     --shell-shadow: inset 0 -5px 10px #99d7ff75, inset 0 4px 5px white,
         0 5px 0 #9bdeff, 0 14px 24px #06448640;
 }
@@ -73,7 +66,7 @@ body {
     display: grid;
     place-items: center;
     grid-template-columns: minmax(0, 1fr);
-    font-family: 'Noto Sans KR', sans-serif;
+    font-family: var(--body-font);
     color: var(--ink);
     background: #37c4ff url('./art/playground.webp') center / cover;
 }
@@ -81,8 +74,13 @@ body {
 .font-game {
     font-family: var(--display);
     font-weight: 400;
+    letter-spacing: .025em;
 }
-.font-alpha { font-family: 'Fredoka', 'Jua', sans-serif; }
+.font-alpha {
+    font-family: var(--alphabet);
+    font-weight: 600;
+    letter-spacing: .03em;
+}
 
 /* 아이콘 아홉 개를 한 번에 불러온다. 각 칸은 1254px 원본의 400px 영역이다. */
 .toy {
@@ -155,9 +153,7 @@ body {
     margin: -1% auto 2.5%;
 }
 .home-panel {
-    --display: 'Jua', 'Noto Sans KR', sans-serif;
     font-family: var(--display);
-    font-synthesis: none;
     line-height: 1.12;
     padding: 1cqw 4.5cqw 1.5cqw;
     background: linear-gradient(165deg, #fff, #f6fbff);
@@ -216,7 +212,7 @@ body {
     display: block;
     position: relative;
     top: -.2cqw;
-    font: 610 4.5cqw/5.94cqw 'Noto Sans KR', sans-serif;
+    font: 610 4.5cqw/5.94cqw var(--body-font);
     letter-spacing: .025em;
 }
 #ui-pack-grade:not(:empty)::after { content: ' · '; }
@@ -281,7 +277,7 @@ body {
 }
 .toy-clock { width: 11cqw; justify-self: center; }
 .time-btn {
-    font: 600 5.3cqw/1.15 'Fredoka', var(--display);
+    font: 600 5.3cqw/1.15 var(--alphabet);
     letter-spacing: .018em;
     min-height: max(36px, 8.8cqw);
     border-radius: 10cqw;
@@ -300,9 +296,10 @@ body {
     position: relative;
     border-radius: 999px;
     background: linear-gradient(175deg, #ff9853, #ff5722 50%, #fb390e 96%);
-    font: 400 1.2rem/1.14 var(--display);
+    font: 400 1.25rem/1.2 var(--display);
+    letter-spacing: .035em;
     padding: .5em .6em;
-    text-shadow: 0 .05em .02em #d9340d, 0 .09em .1em #a5200388;
+    text-shadow: 0 1px 1px #b6361a80;
     box-shadow: inset 0 .06em .09em #ffebbd, inset 0 -.13em .14em #cf2905,
         0 .075em 0 #e5360a, 0 .17em .19em #58270e40;
     transition: transform .15s ease;
@@ -488,8 +485,7 @@ body {
     border-radius: 26%;
     display: grid;
     place-items: center;
-    font: 700 8.9cqw/1 'Fredoka', sans-serif;
-    text-shadow: 0 .04em 0 #ffffffa8;
+    font: 600 9cqw/1 var(--alphabet);
     background: linear-gradient(162deg, var(--light), var(--jelly) 73%);
     border: 1px solid #ffffffa8;
     box-shadow: inset 0 .5cqw .8cqw #ffffffcf, inset 0 -1cqw 1.1cqw var(--shade),
@@ -743,11 +739,15 @@ body {
 #share-qr svg { width: 100%; shape-rendering: crispEdges; }
 #wordlist-title { min-width: 0; }
 #ui-target-cards button, .review-chip { min-width: 0; overflow-wrap: anywhere; }
-#ui-toast { width: max-content; overflow-wrap: anywhere; }
+#ui-toast { width: max-content; font-size: .9rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
 button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 
 /* 수업 화면 */
-body:not([data-screen="home"]) { padding: max(8px, 1svh) 2vw max(12px, 1.5svh); }
+body:not([data-screen="home"]) {
+    --space-top: max(8px, 1svh);
+    --space-bottom: max(12px, 1.5svh);
+    padding: var(--space-top) 2vw var(--space-bottom);
+}
 body:not([data-screen="home"]) #app-shell, [role="dialog"] > div {
     max-width: 32rem;
     border: 2px solid #fff;
@@ -757,10 +757,14 @@ body:not([data-screen="home"]) #app-shell, [role="dialog"] > div {
 }
 body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); }
 #screen-game { padding: 1rem; gap: .8rem; }
+.game-nav, .tools { container-type: inline-size; }
 .game-nav button, .tools button {
-    font: 400 .95rem/1.2 var(--display);
+    font: 400 min(1.05rem, 5.2cqw)/1.25 var(--display);
+    letter-spacing: .025em;
+    white-space: nowrap;
     min-height: 2.65rem;
-    padding: .3rem .65rem;
+    /* '느리게', '음소거'도 한 줄에 들어가도록 패널이 좁아지면 좌우 여백부터 줄인다. */
+    padding: .3rem clamp(.2rem, 6cqw - .9rem, .65rem);
     border-radius: .95rem;
 }
 .tools { grid-template-columns: 1fr 1fr 1.18fr 1.4fr; }
@@ -770,18 +774,30 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     box-shadow: inset 0 2px 3px white, 0 2px 0 #0b327815;
 }
 .scoreboard > div > :first-child {
-    font: 400 .94rem/1.25 var(--display);
+    font: 400 1rem/1.3 var(--display);
+    letter-spacing: .03em;
 }
-.scoreboard .font-alpha { font-size: 1.6rem; line-height: 1.15; }
-#ui-fever-label, #ui-cleared-count { font-size: .85rem; }
-#ui-fever-label { font-family: 'Fredoka', sans-serif; }
+.scoreboard .font-alpha {
+    font-size: 1.6rem;
+    line-height: 1.16;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .015em;
+}
+#ui-fever-label, #ui-cleared-count {
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: .015em;
+}
+#ui-fever-label { font-family: var(--alphabet); letter-spacing: .045em; }
 .toy-player { width: 3.7rem; }
 #mascot-speech {
     background: #e2f4ff;
     padding: .62rem .75rem;
     border-radius: 1.1rem;
     position: relative;
-    font-size: .91rem;
+    font: 580 .95rem/1.5 var(--body-font);
+    text-wrap: pretty;
     word-break: keep-all;
     overflow-wrap: anywhere;
 }
@@ -795,24 +811,34 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     top: calc(50% - .45rem);
     transform: rotate(45deg);
 }
-.targets { font-size: .86rem; background: #e1f3ff; border: none; padding-bottom: .75rem; }
-#ui-target-cards button { min-width: 0; padding: .4rem .1rem; font-weight: 700; }
-#ui-target-cards button > div { max-width: 100%; font-size: .81rem; }
-#ui-target-cards button > div:first-child { font-size: 1.4rem; }
-#ui-target-cards button > .font-alpha { font-size: 1.1rem; line-height: 1.2; letter-spacing: .02em; }
-#ui-target-cards button > .tracking-widest { font-size: .85rem; letter-spacing: 0; }
+.targets { font-size: .9rem; font-weight: 500; background: #e1f3ff; border: none; padding-bottom: .75rem; }
+.targets .font-game { font-size: 1.16em; line-height: 1.25; }
+#ui-target-cards button {
+    container-type: inline-size;
+    padding: .4rem .1rem;
+    font-weight: 600;
+}
+#ui-target-cards button > div { max-width: 100%; font-size: .875rem; line-height: 1.35; }
+#ui-target-cards button > div:first-child { font-size: 1.4rem; line-height: 1; }
+/* 6글자 단어와 퀴즈 빈칸도 카드 너비 안에서 한 줄로 읽도록 한다. */
+#ui-target-cards .font-alpha {
+    font-size: min(1.55rem, 20cqw);
+    line-height: 1.25;
+}
+#ui-target-cards .quiz-blanks { font-size: min(1.1rem, 16cqw); letter-spacing: 0; }
 #pang-banner { max-width: 82%; }
 .pang-bubble {
     background: linear-gradient(165deg, #ff873d, #e53b09 60%);
     box-shadow: inset 0 4px 5px #ffdbb6bb, 0 5px 0 #e24b0c, 0 9px 18px #0029636b;
-    text-shadow: 0 2px 2px #8d2308b3;
+    text-shadow: 0 1px 1px #8d230899;
+    overflow-wrap: anywhere;
 }
 .pang-bubble .font-alpha { font-size: 1.85rem; }
 .pang-bubble > div:not(.font-alpha) { font-size: .9rem; }
 
 /* 복습과 단어 설정 */
 [role="dialog"] { background: #072553ab; }
-[role="dialog"] h3, #screen-result h2 { color: var(--ink); font-size: 1.7rem; line-height: 1.25; }
+[role="dialog"] h3, #screen-result h2 { color: var(--ink); font-size: 1.8rem; line-height: 1.3; }
 [role="dialog"] h3 .toy { width: 1.3em; vertical-align: middle; }
 [role="dialog"] [aria-label="닫기"] {
     width: 2.5rem;
@@ -824,11 +850,15 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 [role="dialog"] :is(.text-\[10px\], .text-\[11px\], .text-xs),
 #screen-result :is(.text-\[10px\], .text-\[11px\], .text-xs) {
     font-size: .875rem;
+    line-height: 1.45;
 }
+[role="dialog"] :is(p, label), #modal-briefing { word-break: keep-all; }
+#modal-briefing .cute-scroll { line-height: 1.6; }
 [role="dialog"] .text-slate-400, [role="dialog"] .text-slate-500 { color: #425774; }
-[role="dialog"] .font-alpha, .review-chip .font-alpha { font-size: 1.08rem; }
+[role="dialog"] .font-alpha, .review-chip .font-alpha { font-size: 1.08rem; line-height: 1.3; white-space: nowrap; }
+#wordlist-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.3rem), 1fr)); }
 #pause-blackboard-words .font-alpha { font-size: 1.3rem; }
-#teacher-pack-title, #teacher-word-input { font: 500 1rem/1.45 'Noto Sans KR', sans-serif; }
+#teacher-pack-title, #teacher-word-input { font: 500 1rem/1.5 var(--body-font); }
 #teacher-word-input { min-height: 7rem; height: 8rem; }
 #teacher-presets button { background: #f6faff; border-color: #d5e6f3; padding: .48rem .75rem; }
 #teacher-presets small { display: block; color: #385575; font-size: .79rem; }
@@ -853,30 +883,24 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     scrollbar-width: thin;
 }
 #res-review-missed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.review-chip > span { min-width: 0; }
-.review-chip { min-height: 2.4rem; }
+.review-chip { min-height: 2.4rem; flex-wrap: wrap; font-weight: 600; }
 
 @media (max-width: 480px) {
     #screen-game, #screen-result { padding: .7rem; gap: .68rem; }
-    .game-nav button, .tools button { font-size: .88rem; }
-    .game-nav button { padding-inline: .5rem; }
-    #mascot-speech { font-size: .8rem; }
-    .targets { font-size: .75rem; }
-    #ui-target-cards button > .font-alpha { font-size: .99rem; }
-    #ui-target-cards button > .tracking-widest { font-size: .77rem; }
+    .game-nav button, .tools button { font-size: .97rem; }
+    #mascot-speech { font-size: .85rem; }
+    .targets { font-size: .81rem; }
     [role="dialog"] h3 { font-size: 1.45rem; }
     #teacher-presets button { padding: .45rem; font-size: .9rem; }
     [role="dialog"] .jelly-action { font-size: 1rem; }
 }
 @media (max-width: 370px) {
-    .game-nav button, .tools button { font-size: .8rem; }
-    .game-nav button { padding-inline: .36rem; }
-    #ui-target-cards button > .font-alpha { font-size: .86rem; }
+    .game-nav button, .tools button { font-size: .875rem; }
     #teacher-presets button { font-size: .83rem; }
     #res-review-missed { display: flex; }
     #btn-play-all-tts { padding-inline: .31rem; }
     #screen-result .scoreboard .font-alpha { font-size: 1.2rem; }
-    .scoreboard > div > :first-child { font-size: .82rem; }
+    .scoreboard > div > :first-child { font-size: .9rem; }
 }
 @media (min-width: 700px) and (min-height: 950px) {
     :root { font-size: clamp(17px, 1.75vh, 24px); }
@@ -896,21 +920,17 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     #board-wrapper { grid-area: 1 / 2 / 7 / 3; }
     .game-nav button, .tools button { min-height: 2.9rem; }
     #ui-target-cards button { padding-block: .85rem; }
-    #ui-target-cards button > .font-alpha { font-size: 1.16rem; }
-    #ui-target-cards button > .tracking-widest { font-size: .88rem; }
     #game-board { gap: .65rem; }
     .toy-player { width: 4.4rem; }
 }
 @media (min-width: 990px) and (min-height: 700px) and (orientation: landscape) {
-    .game-nav button, .tools button { font-size: 1.08rem; }
-    .scoreboard > div > :first-child { font-size: 1.05rem; }
+    .game-nav button, .tools button { font-size: min(1.18rem, 5.2cqw); }
+    .scoreboard > div > :first-child { font-size: 1.17rem; }
     .scoreboard .font-alpha { font-size: 1.95rem; }
-    #ui-fever-label, #ui-cleared-count, .targets { font-size: .98rem; }
+    #ui-fever-label, #ui-cleared-count, .targets { font-size: 1rem; }
     #ui-target-cards button > div { font-size: 1rem; }
     #ui-target-cards button > div:first-child { font-size: 1.8rem; }
-    #ui-target-cards button > .font-alpha { font-size: 1.45rem; }
-    #ui-target-cards button > .tracking-widest { font-size: 1rem; }
-    #mascot-speech { font-size: 1rem; }
+    #mascot-speech { font-size: 1.04rem; }
     .special-badge { font-size: 1.15rem; }
 }
 @media (max-height: 820px) and (orientation: portrait), (max-height: 690px) {
@@ -922,7 +942,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     .targets { padding: .3rem .4rem .45rem; }
     #ui-target-cards button { padding-block: .18rem; }
     #ui-target-cards button > div:first-child { font-size: 1.14rem; }
-    #mascot-speech { font-size: .78rem; padding: .38rem .5rem; }
+    #mascot-speech { font-size: .83rem; padding: .38rem .5rem; }
 }
 @media (max-height: 590px) and (min-aspect-ratio: 6/5) and (min-width: 550px) {
     body[data-screen="game"] #app-shell { max-width: min(98vw, 190svh); }
@@ -931,7 +951,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
         gap: .32rem .85rem;
         padding: .65rem;
     }
-    .game-nav button, .tools button { font-size: .86rem; padding-inline: .28rem; }
+    .game-nav button, .tools button { font-size: min(.94rem, 5.2cqw); }
     #game-board { gap: .37rem; }
 }
 @media (max-height: 760px) {
@@ -956,23 +976,22 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
         column-gap: 1rem;
     }
     .review-panel { grid-area: 1 / 2 / 4 / 3; max-height: 82svh; overflow: auto; }
-    #screen-result .scoreboard > div > :first-child { font-size: .79rem; }
+    #screen-result .scoreboard > div > :first-child { font-size: .86rem; }
     #screen-result .scoreboard .font-alpha { font-size: 1.15rem; }
     #screen-result .scoreboard > div { padding-block: .3rem; }
     #btn-replay, #btn-result-home { font-size: 1rem; padding: .5rem; }
 }
 @media (min-width: 550px) and (max-width: 729px) and (orientation: landscape) {
-    .game-nav button, .tools button { font-size: .78rem; padding-inline: .18rem; }
+    .game-nav button, .tools button { font-size: min(.86rem, 5.2cqw); }
     #screen-game:not(.hidden) { padding: .5rem; gap: .3rem .62rem; }
-    #screen-game .targets { font-size: .7rem; }
+    #screen-game .targets { font-size: .8rem; }
     #screen-game .board-wrapper { padding: .4rem; }
-    #ui-target-cards button > .font-alpha { font-size: .88rem; }
     .time-btn { min-height: 31px; }
     #res-review-missed { display: flex; }
 }
 /* 작은 휴대폰에서는 점수와 이름을 한 줄에 두고 퍼즐판 아래 버튼까지 보이게 한다. */
-@media (max-height: 720px) and (orientation: portrait), (max-height: 368px) {
-    body[data-screen="game"] { padding-block: 3px 8px; }
+@media (max-height: 720px) and (orientation: portrait), (max-height: 390px) {
+    body[data-screen="game"] { --space-top: 3px; --space-bottom: 8px; }
     #screen-game { padding: .45rem; gap: .36rem; }
     #screen-game .scoreboard > div {
         display: flex;
@@ -983,16 +1002,17 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
         position: relative;
         padding-block: .32rem;
     }
-    #screen-game .scoreboard > div > :first-child { font-size: .77rem; }
+    #screen-game .scoreboard > div > :first-child { font-size: .85rem; }
     #screen-game .scoreboard .font-alpha { font-size: 1.04rem; }
     #screen-game .combo-track { position: absolute; bottom: 0; width: 70%; }
+}
+@media (max-height: 720px) and (orientation: portrait), (max-height: 368px) {
     .mascot-bar { gap: .3rem; }
     .toy-player { width: 2rem; }
-    #mascot-speech { font-size: .72rem; padding-block: .24rem; }
+    #mascot-speech { font-size: .78rem; padding-block: .24rem; }
     #ui-target-cards button { min-height: 3.5rem; }
     #ui-target-cards button > div:first-child { font-size: 1rem; }
-    #ui-target-cards button > div { font-size: .74rem; }
-    #ui-target-cards button > .font-alpha { font-size: .9rem; }
+    #ui-target-cards button > div { font-size: .8rem; }
     .game-nav button, .tools button { min-height: 2rem; }
     #ui-fever-label, #ui-cleared-count { font-size: .75rem; }
 }
@@ -1000,8 +1020,20 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     .targets > div:first-child { display: none; }
     #screen-game { gap: .32rem; }
 }
-@media (max-height: 720px) and (orientation: portrait) {
-    #screen-game .board-wrapper { width: min(100%, max(265px, 100svh - 298px)); align-self: center; }
+/* 세로 화면에서는 안내문과 버튼이 차지한 높이를 제외한 공간에 정사각형 보드를 맞춘다. */
+@media (orientation: portrait) {
+    #screen-game {
+        container-type: inline-size;
+        max-height: calc(100svh - var(--space-top) - var(--space-bottom) - 4px);
+        overflow-y: auto;
+    }
+    #screen-game > :not(.board-wrapper) { flex-shrink: 0; }
+    #screen-game .board-wrapper {
+        align-self: center;
+        aspect-ratio: 1;
+        flex: 0 1 100cqw;
+        min-height: min(100cqw, 265px);
+    }
 }
 @media (forced-colors: active), print {
     .toy:has(svg) { background: none; }

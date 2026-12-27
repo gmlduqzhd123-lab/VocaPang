@@ -74,13 +74,13 @@ export function syncSoundButtonUI() {
     if (!btn) return;
     if (sound.mode === 'normal') {
         btn.textContent = '🔊 표준';
-        btn.className = 'btn-3d bg-sky-100 text-sky-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-sky-200';
+        btn.className = 'btn-3d bg-sky-100 text-sky-800 border border-sky-200';
     } else if (sound.mode === 'slow') {
         btn.textContent = '🐢 느리게';
-        btn.className = 'btn-3d bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-emerald-200';
+        btn.className = 'btn-3d bg-emerald-100 text-emerald-800 border border-emerald-200';
     } else {
         btn.textContent = '🔇 음소거';
-        btn.className = 'btn-3d bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-300';
+        btn.className = 'btn-3d bg-slate-200 text-slate-600 border border-slate-300';
     }
 }
 
@@ -142,21 +142,21 @@ export function renderTargetCards(popIndices = []) {
         if (state.mode === 'easy') {
             card.innerHTML = `
                 <div class="text-base leading-none">${escapeText(w.emoji)}</div>
-                <div class="font-alpha text-xs sm:text-sm font-bold text-slate-800 tracking-wide mt-0.5">${w.en}</div>
-                <div class="text-[10px] font-bold text-sky-600 leading-tight">${escapeText(w.ko)}</div>
+                <div class="font-alpha text-slate-800 mt-0.5">${w.en}</div>
+                <div class="text-sky-800">${escapeText(w.ko)}</div>
             `;
         } else if (state.mode === 'quiz') {
             const blanks = w.en[0] + ' ' + Array(w.en.length - 1).fill('_').join(' ');
             card.innerHTML = `
                 <div class="text-base leading-none">${escapeText(w.emoji)}</div>
-                <div class="text-[11px] font-bold text-slate-800 mt-0.5">${escapeText(w.ko)}</div>
-                <div class="font-alpha text-[11px] font-bold text-rose-500 tracking-widest mt-0.5">${blanks}</div>
+                <div class="text-slate-800 mt-0.5">${escapeText(w.ko)}</div>
+                <div class="font-alpha quiz-blanks text-rose-700 mt-0.5">${blanks}</div>
             `;
         } else {
             card.innerHTML = `
                 <div class="text-lg leading-none">🔊</div>
-                <div class="text-[11px] font-bold text-indigo-700 mt-0.5">${idx + 1}번 단어</div>
-                <div class="text-[10px] text-slate-600 font-bold">${w.en.length}글자 듣기</div>
+                <div class="text-indigo-800 mt-0.5">${idx + 1}번 단어</div>
+                <div class="text-slate-600">${w.en.length}글자 듣기</div>
             `;
         }
 
@@ -277,7 +277,7 @@ export function showPangBanner(matches, scoreGain, chainLevel, hasSpecial, timeB
     el.innerHTML = `
         <div class="pang-bubble text-white rounded-3xl px-4 py-2.5 border-4 border-white shadow-2xl">
             ${chainBadge}
-            <div class="font-alpha text-2xl font-bold tracking-wider drop-shadow">${escapeText(main.emoji)} ${main.en}!</div>
+            <div class="font-alpha">${escapeText(main.emoji)} ${main.en}!</div>
             <div class="text-xs font-bold text-amber-100">${escapeText(main.ko)} · +${scoreGain}점</div>
             ${extra ? `<div class="text-[10px] font-bold text-white/95 mt-0.5">${extra}</div>` : ''}
         </div>
@@ -349,7 +349,7 @@ export function renderReviewLists() {
             chip.type = 'button';
             chip.dataset.reviewWord = wordObj.en;
             chip.className = 'review-chip btn-3d bg-white hover:bg-amber-50 px-2.5 py-1.5 rounded-xl border border-sky-200 text-xs font-bold flex items-center gap-1 transition';
-            chip.innerHTML = `<span>${escapeText(wordObj.emoji)}</span><span class="font-alpha text-slate-800">${wordObj.en}</span><span class="text-sky-600 text-[10px]">${escapeText(wordObj.ko)}</span><span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 rounded-full">×${count}</span>`;
+            chip.innerHTML = `<span>${escapeText(wordObj.emoji)}</span><span class="font-alpha text-slate-800">${wordObj.en}</span><span class="text-sky-800 text-[10px]">${escapeText(wordObj.ko)}</span><span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 rounded-full">×${count}</span>`;
             chip.addEventListener('click', () => playReviewWord(wordObj.en));
             clearedWrap.appendChild(chip);
         });
@@ -363,7 +363,7 @@ export function renderReviewLists() {
             chip.type = 'button';
             chip.dataset.reviewWord = w.en;
             chip.className = 'review-chip bg-white/80 hover:bg-rose-50 px-2 py-1 rounded-xl border border-rose-200 text-[11px] font-bold flex items-center gap-1 transition';
-            chip.innerHTML = `<span>${escapeText(w.emoji)}</span><span class="font-alpha text-slate-700">${w.en}</span><span class="text-rose-500 text-[10px]">${escapeText(w.ko)}</span>`;
+            chip.innerHTML = `<span>${escapeText(w.emoji)}</span><span class="font-alpha text-slate-700">${w.en}</span><span class="text-rose-700 text-[10px]">${escapeText(w.ko)}</span>`;
             chip.addEventListener('click', () => playReviewWord(w.en));
             missedWrap.appendChild(chip);
         });

@@ -22,12 +22,19 @@ try {
     const el = selector => page.locator(selector);
     const click = id => el('#btn-' + id).click();
     const text = id => el('#' + id).innerText();
+    async function checkFont(selector, family, weight) {
+        const font = await el(selector).first().evaluate(element => {
+            const style = getComputedStyle(element);
+            return [style.fontFamily.split(',')[0].replaceAll('"', ''), style.fontWeight];
+        });
+        assert.deepEqual(font, [family, String(weight)], selector);
+    }
 
     await page.goto(base.href);
     await el('.mode-btn[aria-pressed=true]').waitFor();
     assert.equal(await page.locator('main svg, [role=dialog] svg').count(), 4);
     assert.ok(await page.evaluate(async () => {
-        const faces = ['400 16px "Bagel Fat One"', '400 16px Jua', '700 16px Fredoka', '700 16px "Noto Sans KR"'];
+        const faces = ['400 16px Jua', '600 16px Fredoka', '700 16px Fredoka', '600 16px "Noto Sans KR"'];
         const loaded = await Promise.all(faces.map(font => document.fonts.load(font, 'ABC보카팡')));
         return loaded.every(group => group.length > 0);
     }));
@@ -49,7 +56,7 @@ try {
     await click('open-teacher');
     assert.match(await el('#teacher-pack-title').inputValue(), /4학년 1단원/);
     await el('#teacher-pack-title').fill('내 단어장');
-    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nSUN,해,🌞');
+    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nYELLOW,노란색,🟡');
     await click('apply-pack');
     await page.reload();
     await el('#ui-pack-name').getByText('내 단어장').waitFor();
@@ -60,7 +67,7 @@ try {
     await click('home-freemove');
     await click('open-teacher');
     await el('#teacher-pack-title').fill('교실 🐣');
-    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nSUN,<b>해</b>,🌞');
+    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nWINTER,<b>겨울</b>,⛄');
     await click('share');
     const url = await el('#share-url').inputValue();
     assert.ok(url.startsWith(base.href + '#lesson='));
@@ -90,8 +97,18 @@ try {
     await click('start-game');
     assert.equal(await text('ui-timer'), '∞');
     assert.equal(await el('#ui-target-cards button').count(), 3);
-    assert.match(await text('ui-target-cards'), /_/);
+    assert.match(await text('ui-target-cards'), /W _ _ _ _ _/);
     assert.equal(await el('#ui-target-cards b').count(), 0);
+    await checkFont('.game-nav button', 'Jua', 400);
+    await checkFont('#screen-game .scoreboard > div > :first-child', 'Jua', 400);
+    await checkFont('.tools button', 'Jua', 400);
+    await checkFont('#mascot-speech', 'Noto Sans KR', 580);
+    await checkFont('#ui-score', 'Fredoka', 600);
+    await checkFont('#ui-target-cards .font-alpha', 'Fredoka', 600);
+    await checkFont('.alpha-tile', 'Fredoka', 600);
+    await el('[data-r="0"][data-c="0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await el('[data-r="0"][data-c="1"]:focus').count(), 1);
     await click('wordlist');
     assert.equal(await el('#wordlist-items button').count(), 3);
     assert.equal(await el('#wordlist-items b').count(), 0);
@@ -102,8 +119,8 @@ try {
     await el('#ui-pack-name').getByText('내 단어장').waitFor();
 
     const sizes = [
-        [320, 568], [390, 844], [412, 915], [768, 1024], [568, 320],
-        [667, 375], [844, 390], [1024, 768], [1280, 720], [1920, 1080],
+        [320, 568], [412, 721], [414, 736], [390, 821], [390, 844], [412, 915], [768, 1024],
+        [568, 320], [667, 375], [844, 390], [740, 600], [800, 600], [1024, 768], [1280, 720], [1920, 1080],
     ];
     for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
@@ -116,6 +133,7 @@ try {
             return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
         }), `홈 설정 영역 ${width}×${height}`);
         await click('start-game');
+        await page.evaluate(() => document.fonts.ready);
         assert.equal(await el('#game-board .alpha-tile').count(), 36);
         assert.equal(await el('#game-board').evaluate(b => getComputedStyle(b).gridTemplateColumns.split(' ').length), 6);
         assert.ok(await el('#game-board').evaluate(b => {
@@ -124,6 +142,14 @@ try {
         }));
         assert.ok(await el('.tools').evaluate(t => t.getBoundingClientRect().bottom <= innerHeight),
             `게임 도구 영역 ${width}×${height}`);
+        assert.ok(await el('#screen-game').evaluate(game => game.scrollHeight <= game.clientHeight + 1 &&
+            document.documentElement.scrollHeight <= innerHeight + 1), `게임 화면 높이 ${width}×${height}`);
+        const labels = el('.game-nav, .tools, .game-nav button, .tools button, #ui-target-cards .font-alpha');
+        assert.ok(await labels.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)),
+            `게임 버튼과 영단어 너비 ${width}×${height}`);
+        assert.ok(await el('#ui-target-cards .font-alpha').evaluateAll(words => words.length === 3 &&
+            words.every(word => word.clientHeight <= parseFloat(getComputedStyle(word).lineHeight) + 1)),
+            `영단어 한 줄 표시 ${width}×${height}`);
         await click('home-from-game');
     }
     console.log(`모바일, 태블릿, 전자칠판 ${sizes.length}개 해상도의 홈·게임판과 공유 설정 복원 통과`);
@@ -134,11 +160,15 @@ try {
     assert.match(await text('ui-target-cards'), /글자 듣기/);
     await click('sound-toggle');
     assert.match(await text('btn-sound-toggle'), /느리게/);
+    await page.setViewportSize({ width: 740, height: 600 });
+    assert.ok(await el('.game-nav').evaluate(nav => nav.scrollWidth <= nav.clientWidth + 1), '느리게 버튼 너비');
+    await page.setViewportSize({ width: 1024, height: 768 });
     await el('#ui-target-cards button').first().click();
     await click('sound-toggle');
     assert.match(await text('btn-sound-toggle'), /음소거/);
     await page.keyboard.press('p');
     await el('#modal-pause').waitFor();
+    await checkFont('#modal-pause h3', 'Jua', 400);
     const paused = await text('ui-timer');
     await page.waitForTimeout(1100);
     assert.equal(await text('ui-timer'), paused);
@@ -151,6 +181,8 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('#ui-score').textContent.replaceAll(',', '')) > 0);
     await click('finish-early');
     await el('#screen-result').waitFor();
+    await checkFont('#screen-result h2', 'Jua', 400);
+    await checkFont('#res-score', 'Fredoka', 600);
     const score = await text('res-score');
     assert.equal(await text('ui-score'), score);
     assert.ok(await el('#res-review-cleared button').count() > 0);

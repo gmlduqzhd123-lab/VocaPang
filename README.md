@@ -44,7 +44,7 @@ npm ci
 npm run dev
 ```
 
-터미널에 표시되는 주소를 엽니다. 로컬에서는 HTTP 서버를 사용해야 브라우저가 ES 모듈을 불러옵니다. Vite가 Tailwind CSS와 로컬 글꼴(Bagel Fat One, Fredoka, Jua, Noto Sans KR)을 함께 빌드합니다. 젤리 놀이터의 세로·가로 표지, 배경과 아이콘은 `styles/art/`에 있습니다. 정적 배포 후에는 별도 애플리케이션 서버, API 키, 외부 CSS·글꼴 CDN이 필요 없습니다.
+터미널에 표시되는 주소를 엽니다. 로컬에서는 HTTP 서버를 사용해야 브라우저가 ES 모듈을 불러옵니다. Vite가 Tailwind CSS와 로컬 글꼴(주아체, Fredoka, Noto Sans KR)을 함께 빌드합니다. 젤리 놀이터의 세로·가로 표지, 배경과 아이콘은 `styles/art/`에 있습니다. 정적 배포 후에는 별도 애플리케이션 서버, API 키, 외부 CSS·글꼴 CDN이 필요 없습니다.
 
 | 명령 | 확인 내용 |
 | --- | --- |

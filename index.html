@@ -76,17 +76,17 @@
         <section id="screen-game" class="hidden p-3 sm:p-4 flex flex-col gap-2.5 relative">
             <!-- 상단 제어 바 -->
             <div class="game-nav flex items-center justify-between gap-1.5">
-                <button id="btn-home-from-game" type="button" class="btn-3d bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-200">
+                <button id="btn-home-from-game" type="button" class="btn-3d bg-slate-100 text-slate-700 border border-slate-200">
                     🏠 홈
                 </button>
                 <div class="flex items-center gap-1.5">
-                    <button id="btn-sound-toggle" type="button" class="btn-3d bg-sky-100 text-sky-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-sky-200">
+                    <button id="btn-sound-toggle" type="button" class="btn-3d bg-sky-100 text-sky-800 border border-sky-200">
                         🔊 표준
                     </button>
-                    <button id="btn-pause-game" type="button" class="btn-3d bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-amber-200">
+                    <button id="btn-pause-game" type="button" class="btn-3d bg-amber-100 text-amber-800 border border-amber-200">
                         ⏸️ 주목!
                     </button>
-                    <button id="btn-finish-early" type="button" class="btn-3d bg-rose-100 text-rose-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-rose-200">
+                    <button id="btn-finish-early" type="button" class="btn-3d bg-rose-100 text-rose-700 border border-rose-200">
                         🏁 복습
                     </button>
                 </div>
@@ -95,16 +95,16 @@
             <!-- 점수 · 시간 · 콤보 HUD -->
             <div class="scoreboard grid grid-cols-3 gap-2">
                 <div class="bg-amber-50 rounded-2xl p-2 text-center border border-amber-200/80">
-                    <div class="text-[10px] font-bold text-amber-700">점수</div>
-                    <div id="ui-score" class="font-alpha text-lg sm:text-xl font-bold text-amber-900 leading-tight">0</div>
+                    <div class="text-amber-800">점수</div>
+                    <div id="ui-score" class="font-alpha text-amber-900">0</div>
                 </div>
                 <div class="bg-rose-50 rounded-2xl p-2 text-center border border-rose-200/80">
-                    <div class="text-[10px] font-bold text-rose-700">남은 시간</div>
-                    <div id="ui-timer" class="font-alpha text-lg sm:text-xl font-bold text-rose-900 leading-tight">90</div>
+                    <div class="text-rose-700">남은 시간</div>
+                    <div id="ui-timer" class="font-alpha text-rose-900">90</div>
                 </div>
                 <div class="bg-violet-50 rounded-2xl p-2 text-center border border-violet-200/80 flex flex-col justify-between">
-                    <div class="text-[10px] font-bold text-violet-700">콤보</div>
-                    <div id="ui-combo" class="font-alpha text-lg sm:text-xl font-bold text-violet-900 leading-tight">0</div>
+                    <div class="text-violet-700">콤보</div>
+                    <div id="ui-combo" class="font-alpha text-violet-900">0</div>
                     <div class="combo-track w-full h-1 bg-violet-200/80 rounded-full overflow-hidden mt-0.5">
                         <div id="ui-combo-bar" class="h-full bg-violet-500 rounded-full transition-all duration-100" style="width: 0%;"></div>
                     </div>
@@ -113,11 +113,11 @@
 
             <!-- 피버 게이지 & 클리어 수 -->
             <div class="flex items-center gap-2 px-1">
-                <span id="ui-fever-label" class="text-[11px] font-black text-amber-600 shrink-0">🔥 FEVER</span>
+                <span id="ui-fever-label" class="text-amber-800 shrink-0">🔥 FEVER</span>
                 <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden border border-white shadow-inner">
                     <div id="ui-fever-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
                 </div>
-                <span id="ui-cleared-count" class="text-[11px] font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full shrink-0">0단어 팡!</span>
+                <span id="ui-cleared-count" class="text-sky-800 bg-sky-100 px-2 py-0.5 rounded-full shrink-0">0단어 팡!</span>
             </div>
 
             <!-- 귀여운 실시간 응원 마스코트 바 -->
@@ -143,7 +143,7 @@
                         <path d="M44 56 Q50 64 56 56 Q50 52 44 56 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
                     </svg>
                 </div>
-                <div id="mascot-speech" class="flex-1 font-bold">
+                <div id="mascot-speech" class="flex-1">
                     상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥
                 </div>
             </div>
@@ -151,7 +151,7 @@
             <!-- 목표 단어 카드 3종 영역 -->
             <div class="targets rounded-2xl p-2" role="group" aria-label="목표 단어를 누르면 발음과 힌트가 나와요">
                 <div class="flex items-center justify-between mb-1.5 px-0.5">
-                    <span class="font-bold">🎯 목표 단어</span>
+                    <span class="font-game">🎯 목표 단어</span>
                     <span class="text-sky-800">🔊 누르면 발음과 힌트</span>
                 </div>
                 <div id="ui-target-cards" class="grid grid-cols-3 gap-1.5">
@@ -171,16 +171,16 @@
 
             <!-- 하단 플레이 도구 버튼 바 -->
             <div class="tools grid grid-cols-4 gap-1.5 pt-0.5">
-                <button id="btn-hint" type="button" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px] py-2.5 rounded-2xl border border-amber-300">
+                <button id="btn-hint" type="button" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300">
                     💡 힌트
                 </button>
-                <button id="btn-shuffle" type="button" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-[11px] py-2.5 rounded-2xl border border-sky-300">
+                <button id="btn-shuffle" type="button" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300">
                     🔀 섞기
                 </button>
-                <button id="btn-wordlist" type="button" class="btn-3d bg-violet-100 hover:bg-violet-200 text-violet-900 font-bold text-[11px] py-2.5 rounded-2xl border border-violet-300">
+                <button id="btn-wordlist" type="button" class="btn-3d bg-violet-100 hover:bg-violet-200 text-violet-900 border border-violet-300">
                     📖 단어표
                 </button>
-                <button id="btn-toggle-freemove" type="button" class="btn-3d bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px] py-2.5 rounded-2xl border border-emerald-300">
+                <button id="btn-toggle-freemove" type="button" class="btn-3d bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300">
                     🧩 무조건 교환
                 </button>
             </div>
@@ -224,16 +224,16 @@
             <!-- 결과 요약 3칸 -->
             <div class="scoreboard grid grid-cols-3 gap-2">
                 <div class="bg-amber-50 rounded-2xl p-2.5 text-center border border-amber-200">
-                    <div class="text-[10px] font-bold text-amber-700">최종 점수</div>
-                    <div id="res-score" class="font-alpha text-xl font-bold text-amber-900">0</div>
+                    <div class="text-amber-800">최종 점수</div>
+                    <div id="res-score" class="font-alpha text-amber-900">0</div>
                 </div>
                 <div class="bg-emerald-50 rounded-2xl p-2.5 text-center border border-emerald-200">
-                    <div class="text-[10px] font-bold text-emerald-700">터뜨린 단어</div>
-                    <div id="res-words" class="font-alpha text-xl font-bold text-emerald-900">0</div>
+                    <div class="text-emerald-800">터뜨린 단어</div>
+                    <div id="res-words" class="font-alpha text-emerald-900">0</div>
                 </div>
                 <div class="bg-violet-50 rounded-2xl p-2.5 text-center border border-violet-200">
-                    <div class="text-[10px] font-bold text-violet-700">최대 콤보</div>
-                    <div id="res-max-combo" class="font-alpha text-xl font-bold text-violet-900">0</div>
+                    <div class="text-violet-700">최대 콤보</div>
+                    <div id="res-max-combo" class="font-alpha text-violet-900">0</div>
                 </div>
             </div>
 
@@ -456,6 +456,6 @@
         </div>
     </div>
 
-    <div id="ui-toast" role="status" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] bg-slate-900/90 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 transition-opacity duration-200 text-center"></div>
+    <div id="ui-toast" role="status" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] bg-slate-900/90 text-white px-4 py-2.5 rounded-full shadow-xl opacity-0 transition-opacity duration-200 text-center"></div>
 </body>
 </html>

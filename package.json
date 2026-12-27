@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "6.0.0",
-    "@fontsource/bagel-fat-one": "6.0.0",
     "@fontsource/fredoka": "6.0.0",
     "@fontsource/jua": "6.0.0",
     "qrcode-generator": "2.0.4"

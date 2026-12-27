@@ -62,8 +62,8 @@ export function openWordlistModal() {
             btn.innerHTML = `
                 <span class="text-lg">${escapeText(w.emoji)}</span>
                 <div class="min-w-0">
-                    <div class="font-alpha text-xs font-bold text-slate-800 truncate">${w.en}</div>
-                    <div class="text-[10px] font-bold text-violet-600 truncate">${escapeText(w.ko)}</div>
+                    <div class="font-alpha text-slate-800">${w.en}</div>
+                    <div class="text-sm font-semibold text-violet-800">${escapeText(w.ko)}</div>
                 </div>
             `;
             btn.addEventListener('click', () => sound.speakWord(w.en));
