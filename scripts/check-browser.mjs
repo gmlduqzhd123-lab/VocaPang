@@ -73,7 +73,7 @@ try {
     await click('open-teacher');
     assert.match(await el('#teacher-pack-title').inputValue(), /4학년 1단원/);
     await el('#teacher-pack-title').fill('내 단어장');
-    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nYELLOW,노란색,🟡');
+    await el('#teacher-word-input').fill('CAT\nDOG,강아지,🐕‍🦺\nYELLOW,Yellow,🟡');
     await click('apply-pack');
     await page.reload();
     await el('#ui-pack-name').getByText('내 단어장').waitFor();
@@ -81,10 +81,17 @@ try {
     assert.equal(await text('ui-pack-count'), '3단어');
     await el('[data-mode=quiz]').click();
     await el('[data-time="0"]').click();
+    await click('start-game');
+    const savedQuiz = await text('ui-target-cards');
+    assert.doesNotMatch(savedQuiz, /CAT|DOG|YELLOW/i);
+    assert.match(savedQuiz, /3글자\s+C _ _/);
+    assert.match(savedQuiz, /강아지\s+D _ _/);
+    assert.match(savedQuiz, /6글자\s+Y _ _ _ _ _/);
+    await click('home-from-game');
     await click('home-freemove');
     await click('open-teacher');
     await el('#teacher-pack-title').fill('교실 🐣');
-    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nWINTER,<b>겨울</b>,⛄');
+    await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,,🐕‍🦺\nWINTER,<b>겨울</b>,⛄');
     await click('share');
     const url = await el('#share-url').inputValue();
     assert.ok(url.startsWith(base.href + '#lesson='));
@@ -115,7 +122,12 @@ try {
     assert.equal(await text('ui-timer'), '∞');
     assert.match(await text('mission-title'), /단어 보물/);
     assert.equal(await el('#ui-target-cards button').count(), 3);
-    assert.match(await text('ui-target-cards'), /W _ _ _ _ _/);
+    const sharedQuiz = await text('ui-target-cards');
+    assert.doesNotMatch(sharedQuiz, /CAT|DOG|WINTER/i);
+    assert.match(sharedQuiz, /고양이\s+C _ _/);
+    assert.match(sharedQuiz, /🐕‍🦺\s+3글자\s+D _ _/);
+    assert.match(sharedQuiz, /W _ _ _ _ _/);
+    console.log('저장된 단어장과 공유 퀴즈에서 뜻 생략·정답 중복·한글 힌트 표시 통과');
     assert.equal(await el('#ui-target-cards b').count(), 0);
     await checkFont('.game-nav button', 'Jua', 400);
     await checkFont('#screen-game .scoreboard > div > :first-child', 'Jua', 400);
@@ -152,6 +164,7 @@ try {
         }), `홈 설정 영역 ${width}×${height}`);
         await click('start-game');
         await page.evaluate(() => document.fonts.ready);
+        assert.match(await text('ui-target-cards'), /CAT/);
         assert.equal(await el('#game-board .alpha-tile').count(), 36);
         assert.equal(await el('#game-board').evaluate(b => getComputedStyle(b).gridTemplateColumns.split(' ').length), 6);
         assert.ok(await el('#game-board').evaluate(b => {

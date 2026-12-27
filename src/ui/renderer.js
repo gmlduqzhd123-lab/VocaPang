@@ -169,10 +169,12 @@ export function renderTargetCards(popIndices = []) {
                 <div class="text-sky-800">${escapeText(w.ko)}</div>
             `;
         } else if (state.mode === 'quiz') {
+            // 뜻을 생략한 단어는 기존 저장본과 공유 링크에도 영어 철자가 뜻으로 들어 있다.
+            const clue = w.ko.trim().toUpperCase() === w.en ? `${w.en.length}글자` : w.ko;
             const blanks = w.en[0] + ' ' + Array(w.en.length - 1).fill('_').join(' ');
             card.innerHTML = `
                 <div class="text-base leading-none">${escapeText(w.emoji)}</div>
-                <div class="text-slate-800 mt-0.5">${escapeText(w.ko)}</div>
+                <div class="text-slate-800 mt-0.5">${escapeText(clue)}</div>
                 <div class="font-alpha quiz-blanks text-rose-700 mt-0.5">${blanks}</div>
             `;
         } else {
