@@ -1,5 +1,8 @@
 import { state, ROWS, COLS, COMBO_WINDOW_MS } from '../state.js';
 import { WORD_PRESETS } from '../data/presets.js';
+import { ITEMS } from '../core/specials.js';
+import { missionTheme } from '../core/mission.js';
+import { FEVER_MS } from '../core/scoreEngine.js';
 import { sound } from '../audio/soundEngine.js';
 import { resizeFxCanvas } from '../fx/particleCanvas.js';
 import { $, escapeText } from './dom.js';
@@ -7,6 +10,10 @@ import { $, escapeText } from './dom.js';
 const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 
 export function showToast(msg, duration = 2200) {
+    if (state.isPlaying && !state.isPaused) {
+        setMascotMood('normal', msg, duration);
+        return;
+    }
     const el = $('ui-toast');
     if (!el) return;
     el.textContent = msg;
@@ -21,6 +28,9 @@ export function showToast(msg, duration = 2200) {
 
 export function showScreen(name) {
     document.body.dataset.screen = name;
+    $('ui-toast').classList.add('opacity-0');
+    $('ui-toast').classList.remove('opacity-100');
+    $('screen-game').scrollTop = 0;
     ['home', 'game', 'result'].forEach((s) => {
         const el = $(`screen-${s}`);
         if (el) el.classList.toggle('hidden', s !== name);
@@ -95,7 +105,8 @@ export function setMascotMood(mood, speechText, autoResetMs = 0) {
     if (!wrap || !eyesNormal || !eyesCheer || !speech) return;
 
     if (speechText) speech.textContent = speechText;
-    const isCheer = mood === 'cheer' || mood === 'fever';
+    const isCheer = mood === 'cheer' || mood === 'fever' || mood === 'spin' || mood === 'crown';
+    wrap.dataset.mood = mood;
     eyesNormal.classList.toggle('hidden', isCheer);
     eyesCheer.classList.toggle('hidden', !isCheer);
 
@@ -111,6 +122,7 @@ export function setMascotMood(mood, speechText, autoResetMs = 0) {
             wrap.classList.remove('mascot-cheer');
             eyesNormal.classList.remove('hidden');
             eyesCheer.classList.add('hidden');
+            wrap.dataset.mood = state.isFever ? 'fever' : 'look';
             speech.textContent = state.isFever
                 ? '🔥 피버 타임! 지금 터뜨리면 점수 2배예요! 💛'
                 : '상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥';
@@ -129,6 +141,14 @@ export function renderTargetCards(popIndices = []) {
     const wrap = $('ui-target-cards');
     if (!wrap) return;
     wrap.innerHTML = '';
+    const [icon, title] = missionTheme(state.currentPack);
+    $('mission-title').textContent = icon + ' ' + title;
+    $('mission-count').textContent = state.doneTargets.length + ' / ' + state.targets.length;
+    Array.from($('mission-dots').children).forEach((dot, i) => dot.classList.toggle('collected', i < state.doneTargets.length));
+    $('mission-dots').parentElement.classList.toggle('opened', state.doneTargets.length === state.targets.length);
+    $('magnet-count').textContent = state.magnets;
+    $('btn-magnet').classList.toggle('charged', state.magnets > 0);
+    $('btn-magnet').setAttribute('aria-label', '알파벳 자석 ' + state.magnets + '개. 목표 글자 모으기');
 
     state.targets.forEach((w, idx) => {
         const card = document.createElement('button');
@@ -139,7 +159,10 @@ export function renderTargetCards(popIndices = []) {
             isActiveListen ? 'border-rose-400 bg-rose-50' : 'border-sky-200 hover:border-sky-400'
         } ${isNew ? 'target-card-new' : ''}`;
 
-        if (state.mode === 'easy') {
+        const done = state.doneTargets.includes(w.en);
+        card.classList.toggle('mission-done', done);
+        card.title = done ? '완료! 다시 듣기' : '누르면 발음과 첫 글자 힌트';
+        if (done || state.mode === 'easy') {
             card.innerHTML = `
                 <div class="text-base leading-none">${escapeText(w.emoji)}</div>
                 <div class="font-alpha text-slate-800 mt-0.5">${w.en}</div>
@@ -160,8 +183,11 @@ export function renderTargetCards(popIndices = []) {
             `;
         }
 
+        if (done) card.insertAdjacentHTML('beforeend', '<span class="mission-check" aria-label="완료">✓</span>');
         card.addEventListener('click', () => {
+            if (state.isAnimating) return;
             sound.speakWord(w.en);
+            if (done) return;
             if (state.mode === 'listen') {
                 state.activeListenIdx = idx;
                 renderTargetCards();
@@ -217,24 +243,21 @@ export function renderGrid(animateDrops = false) {
 
             const colorCls = VOWELS.has(tile.letter) ? 'tile-vowel' : getConsonantColorClass(tile.letter);
             const dropCls = animateDrops && tile.isNew ? 'tile-drop' : '';
-            let specialCls = '';
-            let specialBadge = '';
-
-            if (tile.special === 'bomb') {
-                specialCls = 'tile-special-bomb';
-                specialBadge = '<span class="special-badge">💣</span>';
-            } else if (tile.special === 'bolt') {
-                specialCls = 'tile-special-bolt';
-                specialBadge = '<span class="special-badge">⚡</span>';
-            } else if (tile.special === 'time') {
-                specialCls = 'tile-special-time';
-                specialBadge = '<span class="special-badge">⏰</span>';
-            }
-
+            const item = ITEMS[tile.special];
+            const specialCls = item ? 'tile-special tile-special-' + tile.special : '';
+            const specialBadge = item ? '<span class="special-badge" aria-hidden="true">' + item.icon + '</span>' : '';
+            if (item) cellEl.title = item.name;
+            cellEl.setAttribute('aria-label', tile.letter + (item ? ' ' + item.name : ''));
             cellEl.className = `alpha-tile ${colorCls} ${specialCls} ${dropCls}`;
+            if (tile.awarded && animateDrops) cellEl.classList.add('item-born');
+            if (dropCls) cellEl.style.setProperty('--fall', tile.fall ?? r + 1);
             cellEl.innerHTML = `<span>${tile.letter}</span>${specialBadge}`;
             board.appendChild(cellEl);
         }
+    }
+    if (animateDrops) {
+        const step = board.children[COLS].offsetTop - board.children[0].offsetTop;
+        board.style.setProperty('--row-step', step + 'px');
     }
     updateSelectionVisuals();
     if (focused) board.querySelector(`[data-r="${focused.r}"][data-c="${focused.c}"]`)?.focus({ preventScroll: true });
@@ -261,37 +284,6 @@ export function updateSelectionVisuals() {
             if (adjEl) adjEl.classList.add('tile-adjacent');
         }
     });
-}
-
-export function showPangBanner(matches, scoreGain, chainLevel, hasSpecial, timeBonus, hitTarget) {
-    const el = $('pang-banner');
-    if (!el) return;
-    const main = matches[0].wordObj;
-    const chainBadge = chainLevel >= 2 ? `<div class="text-xs font-black text-amber-300">⚡ ${chainLevel}연쇄 CHAIN PANG!</div>` : '';
-    const extra = [
-        hitTarget ? '🎯목표 보너스' : '',
-        hasSpecial ? '💥특수 대폭발' : '',
-        timeBonus > 0 ? `⏰+${timeBonus}초` : ''
-    ].filter(Boolean).join(' · ');
-
-    el.innerHTML = `
-        <div class="pang-bubble text-white rounded-3xl px-4 py-2.5 border-4 border-white shadow-2xl">
-            ${chainBadge}
-            <div class="font-alpha">${escapeText(main.emoji)} ${main.en}!</div>
-            <div class="text-xs font-bold text-amber-100">${escapeText(main.ko)} · +${scoreGain}점</div>
-            ${extra ? `<div class="text-[10px] font-bold text-white/95 mt-0.5">${extra}</div>` : ''}
-        </div>
-    `;
-
-    el.classList.remove('hidden', 'pang-banner-anim');
-    void el.offsetWidth;
-    el.classList.add('pang-banner-anim');
-
-    if (state.pangBannerTimerId) clearTimeout(state.pangBannerTimerId);
-    state.pangBannerTimerId = setTimeout(() => {
-        el.classList.add('hidden');
-        el.classList.remove('pang-banner-anim');
-    }, 1150);
 }
 
 export function updateHUD() {
@@ -323,9 +315,11 @@ export function updateFeverUI() {
     const bar = $('ui-fever-bar');
     const label = $('ui-fever-label');
     const boardWrap = $('board-wrapper');
-    if (bar) bar.style.width = `${state.feverGauge}%`;
+    const gauge = state.isFever ? state.feverRemainMs / FEVER_MS * 100 : state.feverGauge;
+    if (bar) bar.style.width = gauge + '%';
+    document.body.classList.toggle('fever-on', state.isFever && state.isPlaying);
     if (label) {
-        label.textContent = state.isFever ? '🔥 FEVER x2!' : '🔥 FEVER';
+        label.textContent = state.isFever ? '🔥 ×2 · ' + Math.ceil(state.feverRemainMs / 1000) + '초' : '🔥 FEVER';
         label.classList.toggle('text-rose-600', state.isFever);
     }
     if (boardWrap) boardWrap.classList.toggle('fever-active', state.isFever);

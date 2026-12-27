@@ -22,7 +22,7 @@ test('연쇄의 콤보와 피버가 정산되며 피버 발동 다음 폭발부�
     const hit = [match('FISH')];
     const previous = { ...state, combo: 1, feverGauge: 65 };
     const round = scoreRound(previous, hit, plain, 2);
-    assert.equal(round.gainedScore, 200);
+    assert.equal(round.gainedScore, 120);
     assert.equal(round.startFever, true);
     assert.equal(round.updates.feverGauge, 100);
     const fever = scoreRound({ ...state, isFever: true, feverGauge: 100, combo: 12 }, hit, plain);
@@ -31,14 +31,14 @@ test('연쇄의 콤보와 피버가 정산되며 피버 발동 다음 폭발부�
     assert.equal(fever.updates.maxCombo, 13);
 });
 
-test('연습 모드에 시간 보너스가 붙지 않고 길이에 따라 중앙에 특수 타일이 생긴다', () => {
+test('연습 모드에 시간 보너스가 붙지 않고 길이에 따라 특수 타일 종류와 기준 칸을 정한다', () => {
     const round = scoreRound({ ...state, timeLeft: 0, timeLimit: 0 }, [match('CAT')], { ...plain, timeBonus: 4 });
     assert.equal(round.updates.timeLeft, 0);
     assert.equal(round.timeBonus, 0);
     assert.equal(round.spawnSpecial, null);
     assert.deepEqual(specialReward(match('FISH')), { type: 'bomb', pos: { r: 0, c: 2 } });
-    assert.equal(specialReward(match('APPLE')).type, 'bolt');
-    assert.deepEqual(specialReward(match('FRIEND')), { type: 'bolt', pos: { r: 0, c: 3 } });
+    assert.equal(specialReward(match('APPLE')).type, 'rocket');
+    assert.deepEqual(specialReward(match('FRIEND')), { type: 'rainbow', pos: { r: 0, c: 3 } });
 });
 
 test('점수 또는 터뜨린 단어 수가 별점 기준을 넘으면 칭호가 바뀐다', () => {

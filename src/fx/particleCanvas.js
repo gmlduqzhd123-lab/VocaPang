@@ -22,14 +22,19 @@ export function resizeFxCanvas() {
     if (fxCtx) fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-export function spawnBurst(x, y, count = 20) {
+export function clearParticles() {
+    particles.length = 0;
+}
+
+export function spawnBurst(x, y, count = 20, combo = 0) {
     if (!fxCtx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!framePending) {
         framePending = true;
         requestAnimationFrame(animateFx);
     }
     const colors = ['#fb7185', '#fde047', '#60a5fa', '#34d399', '#c084fc', '#fb923c', '#f472b6'];
-    const shapes = ['heart', 'star', 'bubble'];
+    const shapes = combo === 1 ? ['star', 'bubble'] : combo >= 7 ? ['star', 'heart'] : ['heart', 'star', 'bubble'];
+    count = Math.min(count, 200 - particles.length);
     for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
         const speed = 2.0 + Math.random() * 4.4;
@@ -40,7 +45,7 @@ export function spawnBurst(x, y, count = 20) {
             vy: Math.sin(angle) * speed - 1.7,
             size: 5 + Math.random() * 5.5,
             shape: shapes[Math.floor(Math.random() * shapes.length)],
-            color: colors[Math.floor(Math.random() * colors.length)],
+            color: combo >= 7 && Math.random() < .6 ? '#ffcd33' : colors[Math.floor(Math.random() * colors.length)],
             life: 1,
             decay: 0.018 + Math.random() * 0.018,
             rot: Math.random() * Math.PI * 2,
@@ -70,7 +75,10 @@ function drawStarParticle(ctx, r) {
     ctx.fill();
 }
 
-function animateFx() {
+let lastFrame = 0;
+function animateFx(now) {
+    const dt = Math.min(2, (now - lastFrame) / (1000 / 60));
+    lastFrame = now;
     if (fxCtx) {
         const shell = $('app-shell');
         const w = shell ? shell.clientWidth : 400;
@@ -79,11 +87,11 @@ function animateFx() {
 
         for (let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vy += 0.14;
-            p.life -= p.decay;
-            p.rot += p.vRot;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 0.14 * dt;
+            p.life -= p.decay * dt;
+            p.rot += p.vRot * dt;
 
             if (p.life <= 0) {
                 particles.splice(i, 1);

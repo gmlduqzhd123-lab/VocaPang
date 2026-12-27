@@ -17,10 +17,47 @@ export class SoundEngine {
         }
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+                this.effects = this.ctx.createGain();
+                this.effects.connect(this.ctx.destination);
+                this.setMix();
+            }
         } catch (e) {
             this.ctx = null;
+            this.effects = null;
         }
+    }
+
+    setMix() {
+        if (!this.effects) return;
+        // 영어 발음 중에는 이미 재생 중인 폭발음도 함께 낮춘다.
+        const volume = this.enabled ? (this.utterance ? .22 : .88) : 0;
+        this.effects.gain.setTargetAtTime(volume, this.ctx.currentTime, .025);
+    }
+
+    playEvent(kind) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const [start, end, length] = {
+                blast: [240, 48, .28], fever: [290, 1420, .42], treasure: [680, 1760, .25],
+                land: [495, 245, .072],
+            }[kind];
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const envelope = this.ctx.createGain();
+            osc.type = kind === 'blast' ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(start, now);
+            osc.frequency.exponentialRampToValueAtTime(end, now + length);
+            envelope.gain.setValueAtTime(.001, now);
+            envelope.gain.linearRampToValueAtTime(kind === 'land' ? .055 : .16, now + .02);
+            envelope.gain.exponentialRampToValueAtTime(.001, now + length);
+            osc.connect(envelope).connect(this.effects);
+            osc.start(now);
+            osc.stop(now + length);
+        } catch { /* 효과음이 차단되어도 퍼즐을 계속한다. */ }
     }
 
     cycleMode() {
@@ -28,6 +65,7 @@ export class SoundEngine {
         else if (this.mode === 'slow') this.mode = 'mute';
         else this.mode = 'normal';
 
+        this.setMix();
         if (this.mode === 'mute') this.stopSpeech();
         else this.playPop();
         return this.mode;
@@ -49,7 +87,7 @@ export class SoundEngine {
             g.gain.linearRampToValueAtTime(0.15, now + 0.015);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
             osc.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.effects);
             osc.start(now);
             osc.stop(now + 0.12);
         } catch (e) {}
@@ -70,7 +108,7 @@ export class SoundEngine {
             g.gain.setValueAtTime(0.1, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
             osc.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.effects);
             osc.start(now);
             osc.stop(now + 0.08);
         } catch (e) {}
@@ -96,7 +134,7 @@ export class SoundEngine {
                 g.gain.setValueAtTime(0.13, now + n.t);
                 g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur + 0.02);
                 osc.connect(g);
-                g.connect(this.ctx.destination);
+                g.connect(this.effects);
                 osc.start(now + n.t);
                 osc.stop(now + n.t + n.dur + 0.03);
             });
@@ -119,7 +157,7 @@ export class SoundEngine {
             g.gain.setValueAtTime(0.13, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
             osc.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.effects);
             osc.start(now);
             osc.stop(now + 0.2);
         } catch (e) {}
@@ -140,7 +178,7 @@ export class SoundEngine {
                 g.gain.setValueAtTime(0.13, now + i * 0.085);
                 g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.22);
                 osc.connect(g);
-                g.connect(this.ctx.destination);
+                g.connect(this.effects);
                 osc.start(now + i * 0.085);
                 osc.stop(now + i * 0.085 + 0.24);
             });
@@ -162,7 +200,7 @@ export class SoundEngine {
                 g.gain.setValueAtTime(0.1, now + i * 0.042);
                 g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.042 + 0.14);
                 osc.connect(g);
-                g.connect(this.ctx.destination);
+                g.connect(this.effects);
                 osc.start(now + i * 0.042);
                 osc.stop(now + i * 0.042 + 0.15);
             });
@@ -187,7 +225,7 @@ export class SoundEngine {
             popGain.gain.setValueAtTime(0.18, now);
             popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
             popOsc.connect(popGain);
-            popGain.connect(this.ctx.destination);
+            popGain.connect(this.effects);
             popOsc.start(now);
             popOsc.stop(now + 0.1);
 
@@ -201,7 +239,7 @@ export class SoundEngine {
                 g.gain.setValueAtTime(0.14, now + i * 0.048);
                 g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.048 + 0.28);
                 osc.connect(g);
-                g.connect(this.ctx.destination);
+                g.connect(this.effects);
                 osc.start(now + i * 0.048);
                 osc.stop(now + i * 0.048 + 0.3);
             });
@@ -223,7 +261,7 @@ export class SoundEngine {
             g.gain.setValueAtTime(0.11, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
             osc.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.effects);
             osc.start(now);
             osc.stop(now + 0.09);
         } catch (e) {}
@@ -251,7 +289,7 @@ export class SoundEngine {
                 g.gain.setValueAtTime(0.15, now + n.t);
                 g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
                 osc.connect(g);
-                g.connect(this.ctx.destination);
+                g.connect(this.effects);
                 osc.start(now + n.t);
                 osc.stop(now + n.t + n.d + 0.02);
             });
@@ -268,9 +306,11 @@ export class SoundEngine {
         const synth = window.speechSynthesis;
         const utter = new window.SpeechSynthesisUtterance(word.toLowerCase());
         this.utterance = utter;
+        this.setMix();
         const finish = () => {
             if (this.utterance !== utter) return;
             this.utterance = null;
+            this.setMix();
             clearTimeout(this.speechTimer);
             onEnd?.();
         };
@@ -295,6 +335,7 @@ export class SoundEngine {
     stopSpeech() {
         clearTimeout(this.speechTimer);
         this.utterance = null;
+        this.setMix();
         try { window.speechSynthesis?.cancel(); } catch {}
     }
 }

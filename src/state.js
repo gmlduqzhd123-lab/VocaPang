@@ -16,6 +16,12 @@ export const state = {
 
     grid: [],                   // 6x6 타일 객체 배열
     selectedCell: null,
+    doneTargets: [],
+    missions: 0,
+    magnets: 0,
+    progress: { words: {}, badges: [] },
+    newBadges: [],
+    progressSaved: true,
     targets: [],                // 현재 상단 목표 단어 3종
     activeListenIdx: -1,
 
@@ -25,6 +31,9 @@ export const state = {
     comboRemainMs: 0,
     feverGauge: 0,
     isFever: false,
+    feverWords: 0,
+    feverBonus: 0,
+    finishAfterMove: false,
     clearedWordsMap: {},        // { WORD: { wordObj, count } }
     totalClearedCount: 0,
 

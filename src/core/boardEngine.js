@@ -150,36 +150,7 @@ export function initBoard({ words, targets = [], timeLimit = 0, isShuffle = fals
     return grid;
 }
 
-// 같은 칸을 지나는 단어는 각각 점수에 반영하되, 칸과 타임 보상은 한 번만 센다.
-export function collectBlast(grid, matches) {
-    const cells = new Map();
-    let hasSpecial = false;
-    const clocks = new Set();
-    function add(r, c) {
-        if (grid[r]?.[c]) cells.set(r * COLS + c, { r, c });
-    }
-    for (const match of matches) {
-        for (const { r, c } of match.cells) {
-            const special = grid[r][c].special;
-            if (special === 'time') clocks.add(r * COLS + c);
-            add(r, c);
-            if (special === 'bomb') {
-                hasSpecial = true;
-                for (let y = r - 1; y <= r + 1; y++) {
-                    for (let x = c - 1; x <= c + 1; x++) add(y, x);
-                }
-            } else if (special === 'bolt') {
-                hasSpecial = true;
-                if (match.dir === 'H') {
-                    for (let y = 0; y < ROWS; y++) add(y, c);
-                } else {
-                    for (let x = 0; x < COLS; x++) add(r, x);
-                }
-            }
-        }
-    }
-    return { cells: [...cells.values()], hasSpecial, timeBonus: clocks.size * 4 };
-}
+export { collectBlast } from './specials.js';
 
 function pickSmartLetter(grid, targets, pool, random) {
     const counts = {};
@@ -211,13 +182,14 @@ export function applyGravityAndRefill(grid, { words, targets, timeLimit, cells =
         for (let r = ROWS - 1; r >= 0; r--) {
             if (!next[r][c]) continue;
             const rewarded = spawnSpecial?.pos.r === r && spawnSpecial.pos.c === c;
-            next[write][c] = { ...next[r][c], isNew: write !== r || rewarded };
+            next[write][c] = { ...next[r][c], isNew: write !== r || rewarded, awarded: false, fall: write - r };
             if (write !== r) next[r][c] = null;
             write--;
         }
+        const fall = write + 1;
         while (write >= 0) {
             const ch = refill();
-            next[write--][c] = tile(ch, timeLimit > 0 && random() < 0.045 ? 'time' : null);
+            next[write--][c] = { ...tile(ch, timeLimit > 0 && random() < 0.045 ? 'time' : null), fall };
         }
     }
     return next;

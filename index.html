@@ -38,9 +38,12 @@
         <!-- 파티클 폭죽 오버레이 캔버스 -->
         <canvas id="fx-canvas" class="pointer-events-none absolute inset-0 w-full h-full z-40"></canvas>
 
+        <div id="fx-overlay" aria-hidden="true"></div>
+
         <!-- 홈 화면 -->
         <section id="screen-home" aria-label="보카팡 수업 설정">
             <div class="home-top">
+                <button type="button" id="btn-collection">📒 단어 도감</button>
                 <button type="button" data-ys-install aria-label="앱 설치">📲 앱 설치</button>
                 <button type="button" data-qr aria-label="QR 코드로 접속">📱 QR</button>
             </div>
@@ -168,16 +171,21 @@
                         <path d="M44 56 Q50 64 56 56 Q50 52 44 56 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
                     </svg>
                 </div>
-                <div id="mascot-speech" class="flex-1">
+                <div id="mascot-speech" class="flex-1" role="status">
                     상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥
                 </div>
             </div>
 
             <!-- 목표 단어 카드 3종 영역 -->
             <div class="targets rounded-2xl p-2" role="group" aria-label="목표 단어를 누르면 발음과 힌트가 나와요">
-                <div class="flex items-center justify-between mb-1.5 px-0.5">
-                    <span class="font-game">🎯 목표 단어</span>
-                    <span class="text-sky-800">🔊 누르면 발음과 힌트</span>
+                <div class="mission-strip">
+                    <span id="mission-title" class="font-game"></span>
+                    <span class="mission-meter">
+                        <span id="mission-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="font-alpha" id="mission-count">0 / 3</span>
+                        <span class="treasure" aria-hidden="true"></span>
+                    </span>
+                    <button id="btn-magnet" type="button"><span aria-hidden="true">🧲</span><span id="magnet-count">0</span></button>
                 </div>
                 <div id="ui-target-cards" class="grid grid-cols-3 gap-1.5">
                     <!-- JS로 목표 단어 3장 동적 렌더링 -->
@@ -190,8 +198,7 @@
                     <!-- JS로 36개 알파벳 젤리 타일 렌더링 -->
                 </div>
 
-                <!-- 단어 완성 중앙 팝업 배너 -->
-                <div id="pang-banner" class="hidden pointer-events-none absolute top-1/2 left-1/2 z-30 w-[86%] max-w-[310px] text-center"></div>
+                <div id="pang-banner" class="hidden" aria-hidden="true"></div>
             </div>
 
             <!-- 하단 플레이 도구 버튼 바 -->
@@ -265,11 +272,12 @@
             <!-- 내가 터뜨린 영단어 복습장 -->
             <div class="review-panel bg-sky-50/90 rounded-2xl p-3 border border-sky-100">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-sky-800">영단어 복습장</span>
+                    <button type="button" id="btn-result-book" class="font-game">📒 단어 도감 ›</button>
                     <button id="btn-play-all-tts" type="button" class="btn-3d bg-white text-sky-700 text-[11px] font-bold px-2.5 py-1 rounded-xl border border-sky-200">
                         🔊 전체 연속 듣기
                     </button>
                 </div>
+                <div id="res-mission"></div>
                 <div id="res-review-cleared" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto cute-scroll pr-1">
                     <!-- JS로 복습 칩 렌더링 -->
                 </div>
@@ -291,6 +299,26 @@
         </section>
 
     </main>
+
+    <div id="modal-book" role="dialog" aria-label="나의 단어 도감" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-sm">
+        <div class="book-panel cute-scroll">
+            <header>
+                <h3 class="font-game">📒 나의 단어 도감</h3>
+                <button id="btn-close-book" type="button" aria-label="닫기">✕</button>
+            </header>
+            <div class="book-summary">
+                <h4 class="font-game" id="book-title"></h4>
+                <span class="font-alpha" id="book-count"></span>
+                <progress id="book-progress" aria-label="수집한 단어"></progress>
+            </div>
+            <p>직접 맞힌 단어를 모아요. 1회, 3회, 5회에 별이 하나씩 늘어요. 스티커를 누르면 발음을 들어요.</p>
+            <h4 class="font-game">나의 배지 <span id="badge-count"></span></h4>
+            <div id="book-badges"></div>
+            <h4 class="font-game">단어 스티커</h4>
+            <div id="book-stickers"></div>
+            <p id="book-save-info"></p>
+        </div>
+    </div>
 
     <!-- 선생님 주목! -->
     <div id="modal-pause" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -441,21 +469,33 @@
                     <div class="font-bold text-sky-800 mb-1">1. 옆 칸과 바꿔서 단어를 만들어요</div>
                     이웃한 두 글자를 차례로 누르거나 옆 칸으로 밀어 보세요. 왼쪽에서 오른쪽(→), 위에서 아래(↓)로 단어가 완성되면 발음과 함께 <strong>팡!</strong><br>
                     <strong>노란 하트 타일</strong>은 모음 A, E, I, O, U예요. 다른 색은 자음이에요.<br>
-                    <strong>무조건 교환</strong>은 여러 번 옮길 수 있고, <strong>완성 시만</strong>은 바로 단어를 만들어야 자리가 바뀌어요.
+                    <strong>무조건 교환</strong>은 여러 번 옮길 수 있고, <strong>완성 시만</strong>은 단어를 완성하거나 아이템을 터뜨릴 때만 바뀌어요.
                 </div>
                 <div class="bg-violet-50 p-3 rounded-2xl border border-violet-100">
                     <div class="font-bold text-violet-900 mb-1">2. 나에게 맞는 모드를 골라요</div>
                     <strong>스펠링</strong>은 철자와 뜻을 함께 봐요. <strong>퀴즈</strong>는 첫 글자와 뜻을 보고 나머지 철자를 맞혀요. <strong>듣기</strong>는 소리로 단어를 찾아요. 시간 제한 없이 해 보려면 <strong>연습</strong>을 눌러요.
                 </div>
                 <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
-                    <div class="font-bold text-amber-800 mb-1">3. 특수 블록과 피버 타임</div>
-                    • <strong>💣 폭탄 알파벳:</strong> 4글자 단어 완성 시 등장! 포함해 터뜨리면 주변 3×3 대폭발!<br>
-                    • <strong>⚡ 번개 알파벳:</strong> 5~6글자 단어 완성 시 등장! 가로/세로 한 줄 전체를 시원하게 제거!<br>
-                    • <strong>⏰ 타임 블록:</strong> 포함해 터뜨리면 제한 시간 <strong>+4초</strong>!<br>
-                    • <strong>🔥 피버 타임:</strong> 연속 팡!으로 게이지가 차면 10초 동안 점수 2배!
+                    <div class="font-bold text-amber-800 mb-1">3. 단어 미션과 보물상자</div>
+                    목표 카드 3장을 모두 채우면 <strong>🧲 자석</strong>을 받아요. 자석을 누르면 새 목표 하나를 딱 한 번 바꿔 완성하도록 글자를 모아 줘요.<br>
+                    직접 맞힌 단어는 도감에 남아요. 자동 연쇄 단어는 복습장에서 다시 들어요.
+                </div>
+                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
+                    <div class="font-bold text-amber-800 mb-1">4. 특수 블록과 피버 타임</div>
+                    • <strong>💣 젤리 폭탄</strong>은 4글자 단어 완성 시 등장! 포함해 터뜨리면 주변 3×3 대폭발!<br>
+                    • <strong>🚀 로켓</strong>은 5글자 보상! 가로 단어는 세로로, 세로 단어는 가로로 발사해요.<br>
+                    • <strong>🌈 무지개 별</strong>은 6글자 보상! 옆 글자와 바꾸면 같은 글자를 모두 지워요.<br>
+                    • <strong>⚡ 슈퍼 번개</strong>는 가로와 세로 두 단어를 교차해 만들면 등장해요. 십자로 터져요.<br>
+                    • <strong>⏰ 황금 시계</strong>를 터뜨리면 제한 시간 <strong>+4초</strong>!<br>
+                    • <strong>🔥 피버 타임</strong>에는 10초 동안 점수가 2배예요.
                 </div>
                 <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
-                    <div class="font-bold text-emerald-800 mb-1">4. 초등 교실 수업 꿀팁</div>
+                    <div class="font-bold text-emerald-800 mb-1">5. 아이템끼리 바꿔 봐요</div>
+                    💣 + 💣 넓은 5×5칸, 🚀 + 🚀 십자, 💣 + 🚀 가로세로 세 줄씩 터져요.<br>
+                    🌈 + 💣 같은 글자가 모두 폭탄으로, 🌈 + 🌈 전체가 팡! 시계는 조합에서 제외돼요.<br>시간이 다 되면 남은 특수 블록 한 개당 50점! 시계는 제외해요.
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
+                    <div class="font-bold text-emerald-800 mb-1">6. 초등 교실 수업 꿀팁</div>
                     • 상단 <strong>🔊 표준 → 🐢 느린 발음</strong>으로 저학년 듣기 연습에 활용하세요.<br>
                     • 단축키 <strong>[P]</strong> 또는 <strong>⏸️ 주목!</strong> 버튼으로 타이머를 멈추고 칠판 단어를 함께 읽을 수 있어요.<br>
                     • 수업이 끝나기 전 <strong>🏁 복습</strong> 버튼을 누르면 터뜨린 단어를 모두 다시 들으며 정리할 수 있어요!

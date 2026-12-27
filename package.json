@@ -11,6 +11,7 @@
     "test": "node --test",
     "build": "vite build",
     "preview": "vite preview",
+    "test:balance": "node scripts/check-balance.mjs",
     "test:browser": "npm run build && node scripts/check-browser.mjs",
     "prepare:pages": "node scripts/prepare-pages.mjs"
   },

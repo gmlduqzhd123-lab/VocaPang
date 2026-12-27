@@ -1,3 +1,5 @@
+import { loadProgress } from './data/progress.js';
+import { openCollection } from './ui/collection.js';
 import { state } from './state.js';
 import { loadStorage, decodeLesson } from './data/shareCodec.js';
 import { sound } from './audio/soundEngine.js';
@@ -11,7 +13,7 @@ import {
     openShareModal, copyLesson, applyCustomWordPack,
 } from './ui/modals.js';
 import {
-    startGame, resumeGame, goHome, endGame, shuffleBoard, ensurePlayable,
+    startGame, resumeGame, goHome, endGame, shuffleBoard, useMagnet, ensurePlayable,
     handleTileClick, handleTouchStart, handleTouchEnd, showSwapHint,
 } from './game.js';
 
@@ -20,8 +22,8 @@ function toggleFreeMove() {
     state.allowFreeMove = !state.allowFreeMove;
     syncSettingsUI();
     showToast(state.allowFreeMove
-        ? '🧩 무조건 교환 ON: 단어가 바로 완성되지 않아도 바뀐 자리가 유지돼요!'
-        : '⚡ 클래식 모드 ON: 영단어가 완성될 때만 위치가 바뀌어요!');
+        ? '🧩 바로 옆 글자를 자유롭게 바꿔요!'
+        : '⚡ 단어 완성이나 아이템 조합이 될 때만 바꿔요!');
     ensurePlayable();
 }
 
@@ -30,6 +32,9 @@ function bindBoard() {
     board.addEventListener('click', event => {
         const tile = event.target.closest('.alpha-tile');
         if (tile) handleTileClick(Number(tile.dataset.r), Number(tile.dataset.c));
+    });
+    board.addEventListener('animationend', event => {
+        if (event.animationName === 'tileDrop') event.target.classList.remove('tile-drop');
     });
     board.addEventListener('touchstart', event => {
         const tile = event.target.closest('.alpha-tile');
@@ -50,6 +55,7 @@ function bindBoard() {
 
 function closeDialog() {
     if (state.isPaused) resumeGame();
+    else if (!$('modal-book').classList.contains('hidden')) { sound.stopSpeech(); closeAllModals(); }
     else if (!$('modal-share').classList.contains('hidden')) openModal('modal-teacher');
     else closeAllModals();
 }
@@ -91,6 +97,10 @@ function bindEvents() {
     click('home-freemove', toggleFreeMove);
     click('toggle-freemove', toggleFreeMove);
     click('start-game', startGame);
+    click('magnet', useMagnet);
+    click('collection', openCollection);
+    click('result-book', openCollection);
+    click('close-book', closeDialog);
     click('open-teacher', openTeacherModal);
     click('open-briefing', () => openModal('modal-briefing'));
     click('home-from-game', goHome);
@@ -138,6 +148,7 @@ function loadLesson() {
 }
 
 Object.assign(state, loadStorage());
+state.progress = loadProgress();
 syncHomePackUI();
 syncSettingsUI();
 syncSoundButtonUI();

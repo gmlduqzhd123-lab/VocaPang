@@ -29,7 +29,16 @@ self.addEventListener('fetch', event => {
             event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
         }
         return response;
-    }).catch(async () => await caches.match(request, { ignoreSearch: true })
-        ?? (request.mode === 'navigate' ? await caches.match('./index.html') : undefined)
-        ?? Response.error()));
+    }).catch(async () => {
+        const cache = await caches.open(CACHE);
+        const saved = await cache.match(request, { ignoreSearch: true });
+        if (saved) return saved;
+        // Vary: Origin을 보내는 호스트에서는 crossorigin 모듈 요청과 첫 방문의
+        // cache.add(url) 요청이 다르다. 이 앱의 정적 파일만 원래 URL 키로도 찾는다.
+        if (['script', 'style', 'font', 'image'].includes(request.destination)) {
+            return await cache.match(request.url, { ignoreSearch: true }) ?? Response.error();
+        }
+        if (request.mode === 'navigate') return await cache.match('./index.html') ?? Response.error();
+        return Response.error();
+    }));
 });

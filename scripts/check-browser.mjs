@@ -52,6 +52,11 @@ try {
     assert.ok(await el('.yq-qr').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
     await page.keyboard.press('Escape');
     assert.equal(await el('.yq-qr').count(), 0);
+    await click('collection');
+    assert.equal(await text('book-count'), '0 / 12');
+    assert.equal(await el('#book-stickers button:disabled').count(), 12);
+    await page.keyboard.press('Escape');
+    await el('#modal-book').waitFor({ state: 'hidden' });
     await click('open-briefing');
     await el('#modal-briefing').waitFor();
     await page.keyboard.press('Escape');
@@ -62,6 +67,9 @@ try {
     await click('apply-pack');
     assert.equal(await text('ui-pack-name'), '교실 물건');
     assert.equal(await text('ui-pack-grade'), '4학년');
+    await click('start-game');
+    assert.match(await text('mission-title'), /학교 가방/);
+    await click('home-from-game');
     await click('open-teacher');
     assert.match(await el('#teacher-pack-title').inputValue(), /4학년 1단원/);
     await el('#teacher-pack-title').fill('내 단어장');
@@ -105,6 +113,7 @@ try {
 
     await click('start-game');
     assert.equal(await text('ui-timer'), '∞');
+    assert.match(await text('mission-title'), /단어 보물/);
     assert.equal(await el('#ui-target-cards button').count(), 3);
     assert.match(await text('ui-target-cards'), /W _ _ _ _ _/);
     assert.equal(await el('#ui-target-cards b').count(), 0);
@@ -153,7 +162,7 @@ try {
             `게임 도구 영역 ${width}×${height}`);
         assert.ok(await el('#screen-game').evaluate(game => game.scrollHeight <= game.clientHeight + 1 &&
             document.documentElement.scrollHeight <= innerHeight + 1), `게임 화면 높이 ${width}×${height}`);
-        const labels = el('.game-nav, .tools, .game-nav button, .tools button, #ui-target-cards .font-alpha');
+        const labels = el('.game-nav, .tools, .game-nav button, .tools button, .mission-strip, #ui-target-cards .font-alpha');
         assert.ok(await labels.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)),
             `게임 버튼과 영단어 너비 ${width}×${height}`);
         assert.ok(await el('#ui-target-cards .font-alpha').evaluateAll(words => words.length === 3 &&
@@ -195,6 +204,11 @@ try {
     const score = await text('res-score');
     assert.equal(await text('ui-score'), score);
     assert.ok(await el('#res-review-cleared button').count() > 0);
+    await click('result-book');
+    assert.match(await text('book-badges'), /첫 단어/);
+    const collected = await el('#book-stickers button:enabled').count();
+    assert.ok(collected >= 1);
+    await click('close-book');
     await click('play-all-tts');
     await click('play-all-tts');
     await click('replay');
@@ -203,8 +217,66 @@ try {
     await page.reload();
     await el('.mode-btn[aria-pressed=true]').waitFor();
     assert.equal(await text('ui-best-score'), score);
+    await click('collection');
+    assert.equal(await el('#book-stickers button:enabled').count(), collected);
+    await click('close-book');
     assert.deepEqual(errors, []);
     console.log('리스닝, 소리 전환, 일시정지, 힌트, 터치 교환, 득점, 복습, 재시작, 최고 점수 복원 통과');
+    // 외부 데이터나 개발용 게임 조작 없이 화면의 힌트와 터치로 한 미션을 완주한다.
+    await page.addInitScript(() => {
+        let seed = 745;
+        Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(base.href);
+    await el('.mode-btn[aria-pressed=true]').waitFor();
+    await click('open-teacher');
+    await el('#teacher-presets button').first().click();
+    await click('apply-pack');
+    await click('start-game');
+    let usedMagnet = false, sawFever = false;
+    for (let i = 0; i < 12 && !(usedMagnet && sawFever); i++) {
+        if (!usedMagnet && await el('#btn-magnet.charged').count()) {
+            const magnets = Number(await text('magnet-count'));
+            await el('#btn-magnet').tap();
+            assert.equal(Number(await text('magnet-count')), magnets - 1);
+            usedMagnet = true;
+        } else {
+            await click('hint');
+            if (!await el('.tile-hint').count()) {
+                await click('shuffle');
+                await click('hint');
+            }
+        }
+        const tiles = await el('.tile-hint').evaluateAll(nodes => nodes.map(t => [t.dataset.r, t.dataset.c]));
+        assert.equal(tiles.length, 2);
+        const last = await text('ui-score');
+        for (const [r, c] of tiles) await el('[data-r="' + r + '"][data-c="' + c + '"]').tap();
+        await page.waitForFunction(old => document.querySelector('#ui-score').innerText !== old &&
+            document.querySelector('#game-board').getAttribute('aria-busy') === 'false', last);
+        sawFever ||= Boolean(await el('body.fever-on').count());
+    }
+    assert.ok(usedMagnet && sawFever);
+    assert.equal(await el('.game-effect').count(), 0);
+    await click('finish-early');
+    assert.equal(await el('body.fever-on').count(), 0);
+    assert.match(await text('res-mission'), /보물상자 [1-9]/);
+    assert.deepEqual(errors, []);
+    console.log('도감 복원, 동작 줄이기, 미션 완주, 자석 사용과 피버 통과');
+
+    // 첫 온라인 접속에서 모듈과 글꼴을 받은 기기로 재접속한다.
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.context().setOffline(true);
+    await page.reload();
+    await el('.mode-btn[aria-pressed=true]').waitFor();
+    await click('collection');
+    assert.ok(await el('#book-stickers button:enabled').count() > 0);
+    await click('close-book');
+    await click('start-game');
+    assert.equal(await el('#game-board .alpha-tile').count(), 36);
+    await page.context().setOffline(false);
+    assert.deepEqual(errors, []);
+    console.log('오프라인 재접속, 스티커 유지와 게임 시작 통과');
 } finally {
     await browser?.close();
     await server?.close();

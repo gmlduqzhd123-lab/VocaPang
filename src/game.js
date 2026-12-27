@@ -1,43 +1,28 @@
 import { state, ROWS, COLS } from './state.js';
 import { sound } from './audio/soundEngine.js';
-import { spawnBurst } from './fx/particleCanvas.js';
+import { clearParticles, spawnBurst } from './fx/particleCanvas.js';
+import { slidePair, playBlast, flyToCard, clearEffects } from './fx/gameEffects.js';
+import { renderAwards } from './ui/collection.js';
+import { recordProgress, saveProgress } from './data/progress.js';
+import { activeTargets, drawTargets, missionTheme } from './core/mission.js';
+import { swapPower, ITEMS } from './core/specials.js';
+import { resolveRound } from './core/round.js';
+import { magnetBoard, remixBoard } from './core/refill.js';
 import { saveBestScore } from './data/shareCodec.js';
 import {
-    initBoard, swapTiles, findWordMatches, findOneSwapHints, collectBlast, isStuck, applyGravityAndRefill,
+    initBoard, swapTiles, findWordMatches, findOneSwapHints, isStuck,
 } from './core/boardEngine.js';
-import { scoreRound, resultBadge, FEVER_MS } from './core/scoreEngine.js';
+import { resultBadge, FEVER_MS, finalItemBonus, comboPraise } from './core/scoreEngine.js';
 import { $ } from './ui/dom.js';
 import { closeAllModals } from './ui/modals.js';
 import {
     showToast, showScreen, syncHomePackUI, syncRuleButtonsUI, syncSoundButtonUI, setMascotMood,
-    renderTargetCards, clearBoardHighlights, renderGrid, updateSelectionVisuals, showPangBanner,
+    renderTargetCards, clearBoardHighlights, renderGrid, updateSelectionVisuals,
     updateHUD, updateComboBarUI, updateFeverUI, renderReviewLists, stopReadAllTTS,
 } from './ui/renderer.js';
 
 function boardOptions() {
-    return { words: state.currentPack.words, targets: state.targets, timeLimit: state.timeLimit };
-}
-
-function newBoard(isShuffle) {
-    state.selectedCell = null;
-    state.grid = initBoard({ ...boardOptions(), isShuffle }, Math.random);
-}
-
-function pickTargetWords() {
-    const pool = [...state.currentPack.words];
-    for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    state.targets = pool.slice(0, Math.min(3, pool.length));
-}
-
-function replaceTargetAt(idx) {
-    const activeSet = new Set(state.targets.map((t) => t.en));
-    const candidates = state.currentPack.words.filter((w) => !activeSet.has(w.en));
-    if (candidates.length > 0) {
-        state.targets[idx] = candidates[Math.floor(Math.random() * candidates.length)];
-    }
+    return { words: state.currentPack.words, targets: activeTargets(state), timeLimit: state.timeLimit };
 }
 
 export function handleTouchStart(e, r, c) {
@@ -121,176 +106,174 @@ async function delay(ms, token) {
     }
 }
 
-async function performSwap(r1, c1, r2, c2) {
-    if (state.isAnimating || !state.isPlaying) return;
-    const token = state.sessionToken;
-    state.isAnimating = true;
-    clearBoardHighlights();
+function setBoardBusy(busy) {
+    state.isAnimating = busy;
+    $('game-board').setAttribute('aria-busy', String(busy));
+}
 
+async function performSwap(r1, c1, r2, c2) {
+    if (state.isAnimating || !state.isPlaying || state.isPaused) return;
+    const token = state.sessionToken;
+    setBoardBusy(true);
+    clearBoardHighlights();
+    clearEffects();
     const el1 = document.querySelector(`[data-r="${r1}"][data-c="${c1}"]`);
     const el2 = document.querySelector(`[data-r="${r2}"][data-c="${c2}"]`);
     sound.playSwap();
-
-    // 시각적 슬라이드 이동 연출
-    if (el1 && el2) {
-        const rect1 = el1.getBoundingClientRect();
-        const rect2 = el2.getBoundingClientRect();
-        const dx = rect2.left - rect1.left;
-        const dy = rect2.top - rect1.top;
-        el1.style.zIndex = '20';
-        el2.style.zIndex = '20';
-        el1.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
-        el2.style.transform = `translate(${-dx}px, ${-dy}px) scale(1.06)`;
-    }
-
-    await delay(175, token);
+    if (el1 && el2) slidePair(el1, el2);
+    await delay(135, token);
     if (token !== state.sessionToken) return;
 
-    // 실제 데이터 교환
-    const beforeSwap = state.grid;
-    state.grid = swapTiles(beforeSwap, r1, c1, r2, c2);
+    const previous = state.grid;
+    state.grid = swapTiles(previous, r1, c1, r2, c2);
     const matches = findWordMatches(state.grid, state.currentPack.words);
-
-    if (matches.length === 0) {
-        if (state.allowFreeMove) {
-            // 무조건 자리 교환 유지 (초등학생 자유 조립 모드)
-            renderGrid();
-            state.isAnimating = false;
-            setMascotMood('normal', '좋아요! 한 번 더 옆 블록과 바꿔 단어를 완성해요 🐥');
-            resetIdleHintTimer();
-            return;
-        } else {
-            // 클래식 모드: 단어가 안 만들어지면 원래 자리로 복귀
-            state.grid = beforeSwap;
-            sound.playReject();
-            renderGrid();
-            const b1 = document.querySelector(`[data-r="${r1}"][data-c="${c1}"]`);
-            const b2 = document.querySelector(`[data-r="${r2}"][data-c="${c2}"]`);
-            if (b1) b1.classList.add('tile-shake');
-            if (b2) b2.classList.add('tile-shake');
-            setMascotMood('normal', '아쉽다! 단어가 완성되는 옆 블록과 바꿔보아요 🐥');
-            await delay(320, token);
-            if (token !== state.sessionToken) return;
-            state.isAnimating = false;
-            resetIdleHintTimer();
-            return;
+    const power = swapPower(state.grid, { r: r1, c: c1 }, { r: r2, c: c2 });
+    if (matches.length || power) {
+        renderGrid();
+        await resolveMatchLoop(matches, power, token);
+    } else if (state.allowFreeMove) {
+        renderGrid();
+        setMascotMood('look', '좋아요! 옆 글자도 바꿔 볼까요?');
+    } else {
+        state.grid = previous;
+        sound.playReject();
+        renderGrid();
+        for (const [r, c] of [[r1, c1], [r2, c2]]) {
+            document.querySelector(`[data-r="${r}"][data-c="${c}"]`).classList.add('tile-shake');
         }
+        setMascotMood('look', '아쉽다! 단어가 되는 글자를 찾아봐요.');
+        await delay(220, token);
     }
-
-    renderGrid();
-    await resolveMatchLoop(matches, token);
     if (token !== state.sessionToken) return;
-
-    state.isAnimating = false;
+    setBoardBusy(false);
+    if (state.finishAfterMove && state.timeLeft <= 0) return endGame(true);
+    state.finishAfterMove = false;
     resetIdleHintTimer();
 }
 
-async function resolveMatchLoop(initialMatches, token) {
-    let currentMatches = initialMatches;
-    let chainLevel = 1;
-    while (currentMatches.length && token === state.sessionToken) {
-        const blast = collectBlast(state.grid, currentMatches);
-        const round = scoreRound(state, currentMatches, blast, chainLevel);
-        Object.assign(state, round.updates);
-        const { gainedScore, clearedTargetIndices, timeBonus, spawnSpecial } = round;
-        clearedTargetIndices.forEach(replaceTargetAt);
-        if (round.startFever) triggerFeverMode();
-        const hasSpecialBlast = blast.hasSpecial;
-        const hitTargetBonus = clearedTargetIndices.length > 0;
-        updateHUD();
-        updateFeverUI();
-        renderTargetCards(clearedTargetIndices);
-        showPangBanner(currentMatches, gainedScore, chainLevel, hasSpecialBlast, timeBonus, hitTargetBonus);
+function noteProgress(matches, chainLevel) {
+    const directWords = chainLevel === 1 ? matches.map(m => m.wordObj.en) : [];
+    const { progress, unlocked } = recordProgress(state.progress, directWords, state.currentPack, state.combo, state.isFever);
+    if (!directWords.length && !unlocked.length) return;
+    state.progress = progress;
+    state.newBadges.push(...unlocked);
+    state.progressSaved = saveProgress(progress);
+}
 
-        const firstWord = currentMatches[0].wordObj;
-        setMascotMood(
-            'cheer',
-            chainLevel >= 2
-                ? `우와! ${chainLevel}연쇄 ${firstWord.en} 팡팡! 대단해요! 💖`
-                : `${firstWord.emoji} ${firstWord.en}(${firstWord.ko}) 팡! 최고예요! ✨`,
-            1650
-        );
+function cheer(round, first, level) {
+    const item = ITEMS[round.spawnSpecial?.type];
+    const word = first ? first.en + ' · ' + first.ko : round.blast.combo;
+    const mood = state.isFever ? 'fever' : level >= 3 ? 'spin' : state.combo >= 7 ? 'crown' : 'cheer';
+    let text = word;
+    if (round.newTargets) text = '🎁 미션 성공! 자석을 받았어요. 🧲 +1';
+    else if (round.startFever) text = '🔥 피버 시작! 10초 동안 점수 두 배!';
+    else if (level > 1) text = level + '연쇄! ' + word;
+    else if (round.blast.combo) text = round.blast.combo + '! +' + round.gainedScore + '점';
+    else if (item) text += '　' + item.icon + ' ' + item.name + ' 획득!';
+    else text += '　' + comboPraise(state.combo);
+    setMascotMood(mood, text, 2100);
+}
 
-        // 효과음 + 원어민 발음 + 파티클 폭죽
-        sound.playPang(chainLevel);
-        if (chainLevel === 1) {
-            setTimeout(() => {
-                if (token === state.sessionToken && !state.isPaused) sound.speakWord(firstWord.en);
-            }, 160);
-        }
-
-        const shellRect = $('app-shell').getBoundingClientRect();
-        blast.cells.forEach(({ r, c }) => {
-            const el = document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
-            if (el) {
-                el.classList.add('tile-matching');
-                const rect = el.getBoundingClientRect();
-                spawnBurst(
-                    rect.left - shellRect.left + rect.width / 2,
-                    rect.top - shellRect.top + rect.height / 2,
-                    hasSpecialBlast ? 14 : 9
-                );
-            }
-        });
-
-        await delay(440, token);
-        if (token !== state.sessionToken) return;
-
-        state.grid = applyGravityAndRefill(state.grid, {
-            ...boardOptions(), cells: blast.cells, spawnSpecial,
-        }, Math.random);
-        if (spawnSpecial) {
-            showToast(
-                spawnSpecial.type === 'bolt'
-                    ? '⚡ 5글자 이상 대성공! 번개 알파벳 탄생!'
-                    : '💣 4글자 완성! 폭탄 알파벳 탄생!',
-                1700
-            );
-        }
-        renderGrid(true);
-        await delay(300, token);
-        if (token !== state.sessionToken) return;
-        currentMatches = findWordMatches(state.grid, state.currentPack.words);
-        chainLevel++;
-        // AAA, AAAA 등 반복 철자만 있는 맞춤 단어장의 무한 자동 연쇄를 방지한다.
-        if (chainLevel > 20 && currentMatches.length) {
-            newBoard(true);
+async function resolveMatchLoop(matches, power, token) {
+    for (let level = 1; matches.length || power; level++) {
+        if (level > 20) {
+            // 반복 철자 단어장도 자동 연쇄를 무한 반복하지 않는다.
+            state.grid = remixBoard(state.grid, boardOptions(), Math.random);
             renderGrid(true);
             showToast('긴 연쇄를 마치고 새 보드로 섞었어요!');
             return;
         }
+        const round = resolveRound(state, matches, level, power, Math.random);
+        if (state.isFever) {
+            state.feverWords += matches.length;
+            state.feverBonus += Math.floor(round.gainedScore / 2);
+        }
+        Object.assign(state, round.updates);
+        if (round.startFever) {
+            state.isFever = true;
+            state.feverRemainMs = FEVER_MS;
+            state.feverWords = state.feverBonus = 0;
+            sound.playEvent('fever');
+        }
+        noteProgress(matches, level);
+        updateHUD();
+        updateFeverUI();
+        const first = matches[0]?.wordObj;
+        cheer(round, first, level);
+        sound.playPang(level + Math.min(4, Math.floor(state.combo / 3)));
+        if (round.blast.hasSpecial) sound.playEvent('blast');
+        if (first && level === 1) sound.speakWord(first.en);
+        playBlast(matches, round, state.combo, level);
+        for (const idx of round.clearedTargetIndices) {
+            const match = matches.find(m => m.wordObj.en === state.targets[idx].en);
+            flyToCard(match, idx);
+        }
+        clearTimeout(state.pangBannerTimerId);
+        state.pangBannerTimerId = setTimeout(clearEffects, 720);
+        await delay(295, token);
+        if (token !== state.sessionToken) return;
+        state.grid = round.grid;
+        renderGrid(true);
+        renderTargetCards(round.clearedTargetIndices);
+        sound.playEvent(round.newTargets ? 'treasure' : 'land');
+        await delay(round.newTargets ? 590 : 235, token);
+        if (token !== state.sessionToken) return;
+        if (round.newTargets) {
+            state.targets = round.newTargets;
+            state.doneTargets = [];
+            state.activeListenIdx = -1;
+            renderTargetCards([0, 1, 2]);
+        }
+        power = null;
+        matches = findWordMatches(state.grid, state.currentPack.words);
     }
     ensurePlayable();
 }
 
 export function ensurePlayable() {
-    if (state.isPlaying && !state.allowFreeMove && isStuck(state.grid, state.currentPack.words)) {
-        showToast('✨ 새 영단어를 만들 수 있게 보드를 반짝 섞었어요!');
-        sound.playShuffle();
-        newBoard(true);
-        renderGrid(true);
-    }
+    if (!state.isPlaying || state.allowFreeMove || !isStuck(state.grid, state.currentPack.words)) return;
+    showToast('✨ 새 단어가 보이도록 글자만 섞었어요!');
+    sound.playShuffle();
+    state.selectedCell = null;
+    state.grid = remixBoard(state.grid, boardOptions(), Math.random);
+    renderGrid(true);
 }
 
-function triggerFeverMode() {
-    state.isFever = true;
-    state.feverGauge = 100;
-    updateFeverUI();
-    setMascotMood('fever', '🔥 우와~ 피버 타임! 10초 동안 점수 2배예요! 💛');
-    showToast('🔥 피버 타임 발동! 10초 동안 모든 점수 2배!');
-    state.feverRemainMs = FEVER_MS;
+export function useMagnet() {
+    if (state.isAnimating || state.isPaused || !state.isPlaying) return;
+    if (!state.magnets) {
+        setMascotMood('look', '목표 3개를 모으면 자석을 받아요!', 2200);
+        return;
+    }
+    const targets = activeTargets(state);
+    const grid = magnetBoard(state.grid, state.currentPack.words, targets, Math.random);
+    if (!grid) {
+        showToast('지금은 모을 자리가 없어요. 섞은 뒤 다시 눌러요!');
+        return;
+    }
+    state.magnets--;
+    state.grid = grid;
+    state.selectedCell = null;
+    renderGrid();
+    renderTargetCards();
+    sound.playEvent('treasure');
+    showSwapHint(true);
+    setMascotMood('cheer', '🧲 글자를 모았어요! 반짝이는 두 칸을 바꿔요.', 2400);
+    resetIdleHintTimer();
 }
 
 export function showSwapHint(isAuto = false) {
     if (!state.isPlaying || state.isPaused || state.isAnimating) return;
     clearBoardHighlights();
-    const hints = findOneSwapHints(state.grid, state.currentPack.words, state.targets);
+    const hints = findOneSwapHints(state.grid, state.currentPack.words, activeTargets(state));
     if (hints.length === 0) {
         if (!isAuto) {
-            showToast('💡 바로 터지는 짝이 없네요! 🔀 섞기를 눌러 새 보드를 만들어 보세요!');
+            showToast('💡 바로 맞는 짝이 없어요. 섞기를 눌러요!');
         }
         return;
     }
+    state.selectedCell = null;
+    updateSelectionVisuals();
     const best = hints[0];
     const el1 = document.querySelector(`[data-r="${best.r1}"][data-c="${best.c1}"]`);
     const el2 = document.querySelector(`[data-r="${best.r2}"][data-c="${best.c2}"]`);
@@ -299,14 +282,11 @@ export function showSwapHint(isAuto = false) {
         el.classList.add('tile-hint');
         const badge = document.createElement('span');
         badge.className = 'tile-hint-badge';
-        badge.textContent = '⇄';
+        badge.textContent = best.r1 === best.r2 ? '⇄' : '⇅';
         el.appendChild(badge);
     });
-    if (!isAuto) {
-        sound.playHint();
-        setMascotMood('normal', '💡 빨간 ⇄ 표시된 두 옆 블록을 차례로 눌러보아요!');
-        showToast('💡 빨간 ⇄ 표시된 이웃 두 블록을 차례로 클릭해 보세요!');
-    }
+    if (!isAuto) sound.playHint();
+    setMascotMood('hint', '🔎 반짝이는 두 칸을 바꿔 보세요!', 2400);
 }
 
 function resetIdleHintTimer() {
@@ -324,17 +304,17 @@ export function shuffleBoard() {
     sound.playShuffle();
     state.selectedCell = null;
     clearBoardHighlights();
-    newBoard(true);
+    state.grid = remixBoard(state.grid, boardOptions(), Math.random);
     renderGrid(true);
-    setMascotMood('cheer', '🔀 반짝반짝 새 보드로 섞어드렸어요!', 1500);
+    setMascotMood('cheer', '🔀 아이템은 그대로, 글자를 섞었어요!', 1700);
     resetIdleHintTimer();
-    showToast('🔀 보드를 새롭게 섞었어요! 숨어있는 영단어를 찾아보세요!');
 }
 
 function stopTimers() {
     if (state.timerIntervalId) { clearInterval(state.timerIntervalId); state.timerIntervalId = null; }
     if (state.comboIntervalId) { clearInterval(state.comboIntervalId); state.comboIntervalId = null; }
-    $('pang-banner').classList.add('hidden');
+    clearEffects();
+    clearParticles();
     if (state.idleHintTimerId) { clearTimeout(state.idleHintTimerId); state.idleHintTimerId = null; }
     if (state.pangBannerTimerId) { clearTimeout(state.pangBannerTimerId); state.pangBannerTimerId = null; }
     if (state.mascotResetTimerId) { clearTimeout(state.mascotResetTimerId); state.mascotResetTimerId = null; }
@@ -345,30 +325,31 @@ function startTimers() {
 
     if (state.timeLimit > 0) {
         state.timerIntervalId = setInterval(() => {
-            if (!state.isPlaying || state.isPaused) return;
+            if (!state.isPlaying || state.isPaused || state.finishAfterMove) return;
             state.timeLeft -= 1;
+            if (state.timeLeft === 10) setMascotMood('last', '마지막 10초! 한 단어 더 도전해요!', 3000);
             updateHUD();
             if (state.timeLeft <= 5 && state.timeLeft > 0) {
                 sound.playTick();
             }
             if (state.timeLeft <= 0) {
-                endGame();
+                if (state.isAnimating) state.finishAfterMove = true;
+                else endGame(true);
             }
         }, 1000);
     }
 
     state.comboIntervalId = setInterval(() => {
-        if (!state.isPlaying || state.isPaused) return;
+        if (!state.isPlaying || state.isPaused || state.isAnimating) return;
         if (state.isFever) {
             state.feverRemainMs -= 100;
             if (state.feverRemainMs <= 0) {
                 state.isFever = false;
                 state.feverGauge = 0;
-                updateFeverUI();
-                setMascotMood('normal', '상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥');
+                setMascotMood('cheer', '피버 종료! ' + state.feverWords + '단어 · 보너스 +' + state.feverBonus + '점', 2500);
             }
+            updateFeverUI();
         }
-        if (state.isAnimating) return;
         if (state.combo > 0) {
             state.comboRemainMs -= 100;
             if (state.comboRemainMs <= 0) {
@@ -390,7 +371,7 @@ export function startGame() {
     state.sessionToken += 1;
     state.isPlaying = true;
     state.isPaused = false;
-    state.isAnimating = false;
+    setBoardBusy(false);
     state.selectedCell = null;
     state.activeListenIdx = -1;
 
@@ -405,9 +386,14 @@ export function startGame() {
     state.totalClearedCount = 0;
     state.timeLeft = state.timeLimit;
 
-    pickTargetWords();
+    state.doneTargets = [];
+    state.missions = state.magnets = 0;
+    state.newBadges = [];
+    state.finishAfterMove = false;
+    state.feverBonus = state.feverWords = 0;
+    state.targets = drawTargets(state.currentPack.words, Math.random);
     try {
-        newBoard(false);
+        state.grid = initBoard(boardOptions(), Math.random);
     } catch (error) {
         goHome();
         showToast(error.message);
@@ -421,17 +407,18 @@ export function startGame() {
     syncSoundButtonUI();
     renderTargetCards();
     renderGrid(true);
-    setMascotMood('normal', '상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥');
-
     startTimers();
+    const [, title] = missionTheme(state.currentPack);
+    setMascotMood('hello', title + '! 목표 카드를 눌러 발음을 들어요.', 3200);
     resetIdleHintTimer();
 }
 
 function stopGame() {
     state.sessionToken += 1;
     state.isPlaying = false;
+    document.body.classList.remove('fever-on');
     state.isPaused = false;
-    state.isAnimating = false;
+    setBoardBusy(false);
     stopTimers();
     closeAllModals();
     state.touchStart = null;
@@ -449,13 +436,14 @@ export function resumeGame() {
     resetIdleHintTimer();
 }
 
-export function endGame() {
+export function endGame(timedOut = false) {
+    if (!state.isPlaying) return;
+    const bonus = timedOut ? finalItemBonus(state.grid) : 0;
+    state.score += bonus;
     stopGame();
     sound.playGameOver();
-    if (state.score > state.bestScore) {
-        state.bestScore = state.score;
-        if (!saveBestScore(state.bestScore)) showToast('저장 공간을 확인해 주세요. 최고 점수를 저장하지 못했어요.');
-    }
+    const best = state.score > state.bestScore;
+    if (best) state.bestScore = state.score;
     syncHomePackUI();
     const { stars, badge } = resultBadge(state.score, state.totalClearedCount);
     if ($('result-stars')) $('result-stars').textContent = stars;
@@ -465,7 +453,9 @@ export function endGame() {
     if ($('res-max-combo')) $('res-max-combo').textContent = `${state.maxCombo}콤보`;
 
     renderReviewLists();
+    renderAwards(bonus, best);
     showScreen('result');
+    if (best && !saveBestScore(state.bestScore)) showToast('저장 공간을 확인해 주세요. 최고 점수를 저장하지 못했어요.');
 
     // 축하 폭죽
     const shell = $('app-shell');
