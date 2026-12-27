@@ -9,152 +9,64 @@
     <link rel="stylesheet" href="./styles/main.css">
     <script type="module" src="./src/main.js"></script>
 </head>
-<body class="flex items-center justify-center p-2 sm:p-4">
+<body data-screen="home">
 
     <noscript>게임을 시작하려면 브라우저에서 JavaScript를 켜고 새로고침하세요.</noscript>
     <!-- 앱 전체 컨테이너 -->
-    <main id="app-shell" class="relative w-full max-w-[460px] bg-white/92 backdrop-blur-md rounded-[32px] border-4 border-white shadow-[0_18px_45px_rgba(244,114,182,0.22)] overflow-hidden">
+    <main id="app-shell" class="relative w-full">
 
         <!-- 파티클 폭죽 오버레이 캔버스 -->
         <canvas id="fx-canvas" class="pointer-events-none absolute inset-0 w-full h-full z-40"></canvas>
 
-        <!-- 상단 귀여운 솜사탕 장식 리본 -->
-        <div class="h-2.5 w-full bg-gradient-to-r from-pink-400 via-amber-300 to-sky-400"></div>
-
-        <!-- =========================================================
-             1. 홈 화면 (수업 모드 & 단어장 선택)
-        ========================================================== -->
-        <section id="screen-home" class="p-4 sm:p-5 flex flex-col gap-3.5">
-            <!-- 타이틀 헤더 (귀여운 보카 삐약이 SVG 일러스트) -->
-            <div class="text-center pt-1 relative">
-                <div class="inline-flex items-center gap-1.5 bg-pink-100 text-pink-700 text-[11px] font-bold px-3 py-1 rounded-full border border-pink-200 mb-2 shadow-sm">
-                    <span>🎀 초등 영어 수업용 말랑 스왑 퍼즐</span>
-                </div>
-                <div class="flex items-center justify-center gap-2.5">
-                    <!-- 귀여운 보카 삐약이 SVG 마스코트 -->
-                    <div class="mascot-float w-16 h-16 sm:w-20 sm:h-20 shrink-0" aria-hidden="true">
-                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
-                            <!-- 반짝 별 장식 -->
-                            <path d="M16 26 L19 32 L25 34 L19 37 L16 43 L13 37 L7 34 L13 32 Z" fill="#fb7185"/>
-                            <path d="M104 20 L106 25 L111 27 L106 29 L104 34 L102 29 L97 27 L102 25 Z" fill="#38bdf8"/>
-                            <!-- 미니 왕관 -->
-                            <path d="M48 25 L54 12 L60 22 L66 12 L72 25 Z" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
-                            <circle cx="54" cy="11" r="3" fill="#fb7185"/>
-                            <circle cx="66" cy="11" r="3" fill="#38bdf8"/>
-                            <!-- 포동포동 몸통 -->
-                            <ellipse cx="60" cy="68" rx="40" ry="37" fill="#fef08a" stroke="#f59e0b" stroke-width="3.5"/>
-                            <ellipse cx="60" cy="80" rx="25" ry="18" fill="#fefce8" opacity="0.85"/>
-                            <!-- 양쪽 통통 날개 -->
-                            <ellipse cx="22" cy="70" rx="11" ry="16" transform="rotate(-24 22 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
-                            <ellipse cx="98" cy="70" rx="11" ry="16" transform="rotate(24 98 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
-                            <!-- 반짝이는 큰 눈 -->
-                            <circle cx="44" cy="59" r="6.5" fill="#1e293b"/>
-                            <circle cx="42" cy="56.5" r="2.4" fill="#ffffff"/>
-                            <circle cx="46.5" cy="61.5" r="1.2" fill="#ffffff"/>
-                            <circle cx="76" cy="59" r="6.5" fill="#1e293b"/>
-                            <circle cx="74" cy="56.5" r="2.4" fill="#ffffff"/>
-                            <circle cx="78.5" cy="61.5" r="1.2" fill="#ffffff"/>
-                            <!-- 발그레 핑크 볼터치 -->
-                            <ellipse cx="33" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
-                            <ellipse cx="87" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
-                            <!-- 귀여운 부리 -->
-                            <path d="M53 66 Q60 76 67 66 Q60 62 53 66 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
-                            <!-- 손에 든 작은 'A' 알파벳 젤리 블록 -->
-                            <rect x="46" y="83" width="28" height="26" rx="8" fill="#fb7185" stroke="#ffffff" stroke-width="2.8"/>
-                            <text x="60" y="102" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="#ffffff">A</text>
-                        </svg>
-                    </div>
-                    <div class="text-left">
-                        <h1 class="font-game text-3xl sm:text-4xl tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500">
-                            보카팡!
-                        </h1>
-                        <p class="font-alpha text-xs font-bold text-pink-400 tracking-widest mt-0.5">VOCAPANG SWAP</p>
-                    </div>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-600 mt-2 font-medium">
-                    <strong class="text-rose-500">바로 옆(상·하·좌·우)</strong> 알파벳 블록의 자리를 바꾸고<br>
-                    가로(→)나 세로(↓)로 영단어를 완성하면 <strong class="text-amber-600">팡! 🎀</strong>
-                </p>
-            </div>
-
-            <!-- 현재 선택된 수업 단어장 요약 카드 -->
-            <div class="bg-gradient-to-r from-sky-50 to-indigo-50 rounded-2xl p-3 border-2 border-sky-100 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-[11px] font-bold text-sky-600">📚 오늘의 수업 단어장</div>
-                    <div id="ui-pack-name" class="font-game text-base sm:text-lg text-slate-800 truncate">3학년 1단원 · 귀여운 동물 친구들</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
-                        <span id="ui-pack-count" class="font-bold text-indigo-600">12단어</span>
-                        <span>·</span>
-                        <span>🏆 최고 <strong id="ui-best-score" class="text-amber-600">0</strong>점</span>
-                    </div>
-                </div>
-                <button id="btn-open-teacher" type="button" class="btn-3d shrink-0 bg-white hover:bg-sky-50 text-sky-700 font-bold text-xs px-3 py-2.5 rounded-xl border-2 border-sky-200">
-                    👩‍🏫 단어 설정
-                </button>
-            </div>
-
-            <!-- 학년별 학습 모드 3종 -->
-            <div>
-                <div class="text-xs font-bold text-slate-600 mb-1.5 px-1">🎓 학년별 수업 모드</div>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-mode="easy" class="mode-btn btn-3d rounded-2xl p-2.5 border-2 text-center transition bg-emerald-50 border-emerald-400 text-emerald-900">
-                        <div class="text-xl mb-0.5">🌱</div>
-                        <div class="font-bold text-xs">스펠링 가이드</div>
-                        <div class="text-[10px] opacity-75 mt-0.5">1~3학년 추천</div>
-                    </button>
-                    <button type="button" data-mode="quiz" class="mode-btn btn-3d rounded-2xl p-2.5 border-2 text-center transition bg-white border-slate-200 text-slate-600">
-                        <div class="text-xl mb-0.5">🚀</div>
-                        <div class="font-bold text-xs">블랭크 퀴즈</div>
-                        <div class="text-[10px] opacity-75 mt-0.5">4~6학년 추천</div>
-                    </button>
-                    <button type="button" data-mode="listen" class="mode-btn btn-3d rounded-2xl p-2.5 border-2 text-center transition bg-white border-slate-200 text-slate-600">
-                        <div class="text-xl mb-0.5">🎧</div>
-                        <div class="font-bold text-xs">리스닝 스왑</div>
-                        <div class="text-[10px] opacity-75 mt-0.5">발음만 듣고!</div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 제한 시간 & 스왑 규칙 설정 -->
-            <div class="flex flex-col gap-2">
-                <div>
-                    <div class="text-xs font-bold text-slate-600 mb-1.5 px-1">⏱️ 수업 플레이 시간</div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <button type="button" data-time="60" class="time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-white border-slate-200 text-slate-600">60초</button>
-                        <button type="button" data-time="90" class="time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-amber-100 border-amber-400 text-amber-900">90초</button>
-                        <button type="button" data-time="120" class="time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-white border-slate-200 text-slate-600">2분</button>
-                        <button type="button" data-time="0" class="time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-white border-slate-200 text-slate-600">∞ 연습</button>
-                    </div>
-                </div>
-
-                <!-- 스왑 규칙 간편 설정 (상하좌우 고정) -->
-                <div class="swap-rules bg-pink-50/85 rounded-2xl p-2.5 border border-pink-200 flex items-center justify-between gap-2 text-xs">
-                    <span class="font-bold text-pink-700 whitespace-nowrap">⚙️ 스왑 규칙</span>
-                    <div class="flex items-center gap-1.5 flex-wrap justify-end">
-                        <span class="bg-white text-rose-600 font-bold px-2.5 py-1 rounded-lg border border-rose-200 text-[11px] shadow-sm">
-                            ✚ 상·하·좌·우만 이동
+        <!-- 홈 화면 -->
+        <section id="screen-home" aria-label="보카팡 수업 설정">
+            <h1 class="playground-hero">
+                <picture>
+                    <source media="(min-width: 550px) and (min-aspect-ratio: 6/5)" srcset="./styles/art/hero-wide.webp">
+                    <img src="./styles/art/hero.webp" alt="보카팡!" fetchpriority="high">
+                </picture>
+            </h1>
+            <div class="control-deck">
+                <div class="home-panel">
+                    <button id="btn-open-teacher" type="button" class="pack-picker" title="단어 설정">
+                        <span id="pack-art" class="toy toy-cat" aria-hidden="true"></span>
+                        <span class="pack-copy">
+                            <span id="ui-pack-name">동물 친구들</span>
+                            <span class="pack-detail"><span id="ui-pack-grade"></span><span id="ui-pack-count">12단어</span></span>
                         </span>
-                        <button id="btn-home-freemove" type="button" class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px]">
-                            🧩 무조건 자리교환
+                        <span class="toy toy-pencil" aria-hidden="true"></span>
+                        <span class="sr-only">단어 설정</span>
+                    </button>
+
+                    <div class="mode-picker" role="group" aria-label="학습 모드">
+                        <button type="button" data-mode="easy" class="mode-btn" title="철자와 뜻을 함께 봐요">
+                            <span class="toy toy-letter" aria-hidden="true"></span>스펠링
+                        </button>
+                        <button type="button" data-mode="quiz" class="mode-btn" title="첫 글자와 뜻을 보고 나머지 철자를 맞혀요">
+                            <span class="toy toy-question" aria-hidden="true"></span>퀴즈
+                        </button>
+                        <button type="button" data-mode="listen" class="mode-btn" title="발음을 듣고 단어를 찾아요">
+                            <span class="toy toy-headphones" aria-hidden="true"></span>듣기
                         </button>
                     </div>
+
+                    <div class="time-picker" role="group" aria-label="제한 시간">
+                        <span class="toy toy-clock" aria-hidden="true"></span>
+                        <button type="button" data-time="60" class="time-btn">60초</button>
+                        <button type="button" data-time="90" class="time-btn">90초</button>
+                        <button type="button" data-time="120" class="time-btn">2분</button>
+                        <button type="button" data-time="0" class="time-btn" title="시간 제한 없이 연습해요">연습</button>
+                    </div>
+
+                    <button id="btn-start-game" type="button" class="jelly-action">
+                        <span class="play-triangle" aria-hidden="true"></span>게임 시작
+                    </button>
+                    <div class="home-footer">
+                        <button id="btn-open-briefing" type="button"><span class="book-icon" aria-hidden="true"></span>게임 방법</button>
+                        <button id="btn-home-freemove" type="button" title="자리 교환 규칙 바꾸기">무조건 교환</button>
+                        <span id="best-record" hidden>최고 <strong id="ui-best-score">0</strong>점</span>
+                    </div>
                 </div>
-            </div>
-
-            <!-- 파닉스 컬러 가이드 미니 바 -->
-            <div class="flex items-center justify-center gap-3 text-[11px] font-bold text-slate-500 bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100">
-                <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded-md bg-yellow-300 border border-amber-400"></span> 모음(A·E·I·O·U ♥)</span>
-                <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded-md bg-sky-300 border border-sky-400"></span> 자음 젤리</span>
-            </div>
-
-            <!-- 메인 액션 버튼 -->
-            <div class="flex flex-col gap-2 pt-0.5">
-                <button id="btn-start-game" type="button" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-game text-xl tracking-wide shadow-lg border-2 border-white/60">
-                    🎀 스왑 퍼즐 시작! PANG!
-                </button>
-                <button id="btn-open-briefing" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition">
-                    📖 게임 방법 & 초등 수업 활용 팁 보기
-                </button>
             </div>
         </section>
 
@@ -181,7 +93,7 @@
             </div>
 
             <!-- 점수 · 시간 · 콤보 HUD -->
-            <div class="grid grid-cols-3 gap-2">
+            <div class="scoreboard grid grid-cols-3 gap-2">
                 <div class="bg-amber-50 rounded-2xl p-2 text-center border border-amber-200/80">
                     <div class="text-[10px] font-bold text-amber-700">점수</div>
                     <div id="ui-score" class="font-alpha text-lg sm:text-xl font-bold text-amber-900 leading-tight">0</div>
@@ -193,7 +105,7 @@
                 <div class="bg-violet-50 rounded-2xl p-2 text-center border border-violet-200/80 flex flex-col justify-between">
                     <div class="text-[10px] font-bold text-violet-700">콤보</div>
                     <div id="ui-combo" class="font-alpha text-lg sm:text-xl font-bold text-violet-900 leading-tight">0</div>
-                    <div class="w-full h-1 bg-violet-200/80 rounded-full overflow-hidden mt-0.5">
+                    <div class="combo-track w-full h-1 bg-violet-200/80 rounded-full overflow-hidden mt-0.5">
                         <div id="ui-combo-bar" class="h-full bg-violet-500 rounded-full transition-all duration-100" style="width: 0%;"></div>
                     </div>
                 </div>
@@ -209,8 +121,8 @@
             </div>
 
             <!-- 귀여운 실시간 응원 마스코트 바 -->
-            <div class="flex items-center gap-2 bg-gradient-to-r from-pink-50 via-amber-50 to-sky-50 rounded-2xl px-2.5 py-1.5 border border-pink-100 shadow-sm">
-                <div id="game-mascot-wrap" class="w-10 h-10 shrink-0">
+            <div class="mascot-bar flex items-center gap-2">
+                <div id="game-mascot-wrap" class="toy toy-player" aria-hidden="true">
                     <svg id="game-mascot-svg" viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
                         <path d="M44 16 Q50 5 54 16 Q60 8 58 19" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
                         <ellipse cx="50" cy="56" rx="34" ry="31" fill="#fef08a" stroke="#f59e0b" stroke-width="3.5"/>
@@ -231,18 +143,16 @@
                         <path d="M44 56 Q50 64 56 56 Q50 52 44 56 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
                     </svg>
                 </div>
-                <div id="mascot-speech" class="flex-1 bg-white/95 text-[11px] sm:text-xs font-bold text-slate-700 px-3 py-1.5 rounded-xl border border-pink-100 shadow-sm truncate">
+                <div id="mascot-speech" class="flex-1 font-bold">
                     상·하·좌·우 바로 옆 블록을 뿅! 바꿔보아요 🐥
                 </div>
             </div>
 
             <!-- 목표 단어 카드 3종 영역 -->
-            <div class="targets bg-sky-50/90 rounded-2xl p-2 border border-sky-100">
+            <div class="targets rounded-2xl p-2" role="group" aria-label="목표 단어를 누르면 발음과 힌트가 나와요">
                 <div class="flex items-center justify-between mb-1.5 px-0.5">
-                    <span class="text-[11px] font-bold text-sky-700">🎯 목표 영단어 <span class="text-slate-400 font-normal">(클릭하면 발음+힌트!)</span></span>
-                    <span class="text-[10px] font-bold bg-pink-50 text-rose-600 px-2 py-0.5 rounded-lg border border-pink-200">
-                        ✚ 상·하·좌·우 스왑
-                    </span>
+                    <span class="font-bold">🎯 목표 단어</span>
+                    <span class="text-sky-800">🔊 누르면 발음과 힌트</span>
                 </div>
                 <div id="ui-target-cards" class="grid grid-cols-3 gap-1.5">
                     <!-- JS로 목표 단어 3장 동적 렌더링 -->
@@ -282,7 +192,7 @@
         <section id="screen-result" class="hidden p-4 sm:p-5 flex flex-col gap-3">
             <div class="text-center">
                 <!-- 축하 트로피 삐약이 SVG -->
-                <div class="mascot-float w-20 h-20 mx-auto mb-1" aria-hidden="true">
+                <div class="toy toy-winner mascot-float mx-auto" aria-hidden="true">
                     <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
                         <path d="M18 28 L21 34 L27 36 L21 38 L18 44 L15 38 L9 36 L15 34 Z" fill="#fbbf24"/>
                         <path d="M102 22 L105 28 L111 30 L105 32 L102 38 L99 32 L93 30 L99 28 Z" fill="#f472b6"/>
@@ -312,7 +222,7 @@
             </div>
 
             <!-- 결과 요약 3칸 -->
-            <div class="grid grid-cols-3 gap-2">
+            <div class="scoreboard grid grid-cols-3 gap-2">
                 <div class="bg-amber-50 rounded-2xl p-2.5 text-center border border-amber-200">
                     <div class="text-[10px] font-bold text-amber-700">최종 점수</div>
                     <div id="res-score" class="font-alpha text-xl font-bold text-amber-900">0</div>
@@ -328,9 +238,9 @@
             </div>
 
             <!-- 내가 터뜨린 영단어 복습장 -->
-            <div class="bg-sky-50/90 rounded-2xl p-3 border border-sky-100">
+            <div class="review-panel bg-sky-50/90 rounded-2xl p-3 border border-sky-100">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-sky-800">📝 영단어 복습장 <span class="font-normal text-slate-500">(누르면 발음!)</span></span>
+                    <span class="text-xs font-bold text-sky-800">영단어 복습장</span>
                     <button id="btn-play-all-tts" type="button" class="btn-3d bg-white text-sky-700 text-[11px] font-bold px-2.5 py-1 rounded-xl border border-sky-200">
                         🔊 전체 연속 듣기
                     </button>
@@ -339,15 +249,15 @@
                     <!-- JS로 복습 칩 렌더링 -->
                 </div>
                 <div id="res-missed-wrap" class="hidden mt-2.5 pt-2.5 border-t border-sky-200/70">
-                    <div class="text-[11px] font-bold text-rose-600 mb-1.5">✨ 아직 못 터뜨린 오늘의 단어 (한 번씩 눌러 들어봐요!)</div>
+                    <div class="text-[11px] font-bold text-rose-600 mb-1.5">✨ 남은 단어도 눌러서 들어 봐요</div>
                     <div id="res-review-missed" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto cute-scroll pr-1"></div>
                 </div>
             </div>
 
             <!-- 다시하기 / 홈 버튼 -->
             <div class="grid grid-cols-2 gap-2 pt-1">
-                <button id="btn-replay" type="button" class="btn-3d py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-game text-lg">
-                    🔄 한 판 더!
+                <button id="btn-replay" type="button" class="jelly-action">
+                    한 판 더!
                 </button>
                 <button id="btn-result-home" type="button" class="btn-3d py-3 rounded-2xl bg-slate-100 text-slate-700 font-game text-lg border border-slate-200">
                     🏠 처음으로
@@ -361,7 +271,7 @@
     <div id="modal-pause" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-2xl border-4 border-amber-300">
             <!-- 안경 쓴 선생님 삐약이 SVG -->
-            <div class="w-20 h-20 mx-auto mb-1" aria-hidden="true">
+            <div class="toy toy-teacher mx-auto" aria-hidden="true">
                 <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
                     <ellipse cx="60" cy="66" rx="38" ry="34" fill="#fef08a" stroke="#f59e0b" stroke-width="3.5"/>
                     <ellipse cx="22" cy="68" rx="10" ry="15" transform="rotate(-20 22 68)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
@@ -392,8 +302,8 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2 mt-4">
-                <button id="btn-resume-game" type="button" class="btn-3d py-2.5 rounded-2xl bg-emerald-500 text-white font-game text-base">
-                    ▶️ 수업 계속하기
+                <button id="btn-resume-game" type="button" class="jelly-action">
+                    계속하기
                 </button>
                 <button id="btn-pause-home" type="button" class="btn-3d py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm border border-slate-200">
                     🏠 홈으로
@@ -411,7 +321,7 @@
                 <h3 id="wordlist-title" class="font-game text-xl text-violet-900">📖 오늘의 단어표</h3>
                 <button id="btn-close-wordlist" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="닫기">✕</button>
             </div>
-            <p class="text-[11px] text-slate-500 mb-2">단어를 터치하면 원어민 발음이 나와요. (단어표를 보는 동안 시간이 잠시 멈춥니다)</p>
+            <p class="text-[11px] text-slate-500 mb-2">시간이 잠시 멈췄어요. 단어를 눌러 발음을 들어 보세요.</p>
             <div id="wordlist-items" class="grid grid-cols-2 gap-2 overflow-y-auto cute-scroll pr-1 pb-1"></div>
         </div>
     </div>
@@ -422,12 +332,12 @@
     <div id="modal-teacher" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-4 border-sky-200 flex flex-col max-h-[88vh]">
             <div class="flex items-center justify-between mb-2">
-                <h3 class="font-game text-xl text-sky-900">👩‍🏫 선생님 1분 단어장 스튜디오</h3>
+                <h3 class="font-game text-xl text-sky-900"><span class="toy toy-pencil" aria-hidden="true"></span> 단어 설정</h3>
                 <button id="btn-close-teacher" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="닫기">✕</button>
             </div>
 
             <!-- 초등 3~6학년 단원 프리셋 -->
-            <div class="text-xs font-bold text-slate-600 mb-1.5">📚 초등 교과서 단원 프리셋 (클릭 즉시 불러오기)</div>
+            <div class="text-xs font-bold text-slate-600 mb-1.5">단원별 단어장 불러오기</div>
             <div id="teacher-presets" class="grid grid-cols-2 gap-1.5 mb-3"></div>
 
             <!-- 단어장 이름 & 직접 입력 -->
@@ -438,15 +348,15 @@
                 </div>
                 <div class="flex-1 flex flex-col min-h-0">
                     <label for="teacher-word-input" class="text-[11px] font-bold text-slate-600">
-                        단어 목록 <span class="font-normal text-slate-400">(한 줄에 1개: 영어,뜻,이모지 · 영어 3~6자, 최소 3개)</span>
+                        단어 목록 <span class="font-normal text-slate-600">· 한 줄에 영어,뜻,이모지 순서로 적어 주세요. 영어는 3~6글자, 단어는 3개 이상이어야 해요.</span>
                     </label>
                     <textarea id="teacher-word-input" rows="6" class="w-full mt-0.5 p-2.5 rounded-xl border-2 border-slate-200 text-xs font-mono leading-relaxed focus:outline-none focus:border-sky-400 cute-scroll resize-none" placeholder="CAT,고양이,🐱&#10;DOG,강아지,🐶&#10;APPLE,사과,🍎"></textarea>
                 </div>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 mt-3">
-                <button id="btn-apply-pack" type="button" class="col-span-2 btn-3d py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">
-                    ✅ 단어장 적용
+                <button id="btn-apply-pack" type="button" class="col-span-2 jelly-action">
+                    단어장 적용
                 </button>
                 <button id="btn-copy-pack" type="button" class="btn-3d py-2.5 rounded-xl bg-amber-100 text-amber-800 font-bold text-xs border border-amber-300">
                     📋 글 복사
@@ -467,23 +377,60 @@
     <div id="modal-briefing" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 border-pink-200 flex flex-col max-h-[85vh]">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="font-game text-xl text-pink-700">🎀 보카팡! 놀이 & 수업 가이드</h3>
+                <h3 class="font-game text-xl text-pink-700"><span class="inline-block w-12 h-12 align-middle" aria-hidden="true">
+                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                            <!-- 반짝 별 장식 -->
+                            <path d="M16 26 L19 32 L25 34 L19 37 L16 43 L13 37 L7 34 L13 32 Z" fill="#fb7185"/>
+                            <path d="M104 20 L106 25 L111 27 L106 29 L104 34 L102 29 L97 27 L102 25 Z" fill="#38bdf8"/>
+                            <!-- 미니 왕관 -->
+                            <path d="M48 25 L54 12 L60 22 L66 12 L72 25 Z" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                            <circle cx="54" cy="11" r="3" fill="#fb7185"/>
+                            <circle cx="66" cy="11" r="3" fill="#38bdf8"/>
+                            <!-- 포동포동 몸통 -->
+                            <ellipse cx="60" cy="68" rx="40" ry="37" fill="#fef08a" stroke="#f59e0b" stroke-width="3.5"/>
+                            <ellipse cx="60" cy="80" rx="25" ry="18" fill="#fefce8" opacity="0.85"/>
+                            <!-- 양쪽 통통 날개 -->
+                            <ellipse cx="22" cy="70" rx="11" ry="16" transform="rotate(-24 22 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+                            <ellipse cx="98" cy="70" rx="11" ry="16" transform="rotate(24 98 70)" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+                            <!-- 반짝이는 큰 눈 -->
+                            <circle cx="44" cy="59" r="6.5" fill="#1e293b"/>
+                            <circle cx="42" cy="56.5" r="2.4" fill="#ffffff"/>
+                            <circle cx="46.5" cy="61.5" r="1.2" fill="#ffffff"/>
+                            <circle cx="76" cy="59" r="6.5" fill="#1e293b"/>
+                            <circle cx="74" cy="56.5" r="2.4" fill="#ffffff"/>
+                            <circle cx="78.5" cy="61.5" r="1.2" fill="#ffffff"/>
+                            <!-- 발그레 핑크 볼터치 -->
+                            <ellipse cx="33" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
+                            <ellipse cx="87" cy="68" rx="7.5" ry="4.5" fill="#fda4af" opacity="0.82"/>
+                            <!-- 귀여운 부리 -->
+                            <path d="M53 66 Q60 76 67 66 Q60 62 53 66 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+                            <!-- 손에 든 작은 'A' 알파벳 젤리 블록 -->
+                            <rect x="46" y="83" width="28" height="26" rx="8" fill="#fb7185" stroke="#ffffff" stroke-width="2.8"/>
+                            <text x="60" y="102" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="#ffffff">A</text>
+                        </svg>
+                    </span> 게임 방법</h3>
                 <button id="btn-close-briefing" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="닫기">✕</button>
             </div>
             <div class="flex flex-col gap-2.5 text-xs text-slate-700 leading-relaxed overflow-y-auto cute-scroll pr-1">
                 <div class="bg-sky-50 p-3 rounded-2xl border border-sky-100">
-                    <div class="font-bold text-sky-800 mb-1">1. 애니팡식 상·하·좌·우 2블록 스왑</div>
-                    바로 옆(상·하·좌·우) 알파벳 블록 두 개를 클릭(또는 밀기)하면 위치가 바뀝니다. 가로(→) 또는 세로(↓)로 영단어가 완성되면 즉시 원어민 발음과 함께 <strong>'팡!'</strong> 폭발합니다. 기본 설정은 <strong>무조건 자리 교환</strong>이라 초등학생도 여러 번 옮겨가며 쉽게 단어를 완성할 수 있어요.
+                    <div class="font-bold text-sky-800 mb-1">1. 옆 칸과 바꿔서 단어를 만들어요</div>
+                    이웃한 두 글자를 차례로 누르거나 옆 칸으로 밀어 보세요. 왼쪽에서 오른쪽(→), 위에서 아래(↓)로 단어가 완성되면 발음과 함께 <strong>팡!</strong><br>
+                    <strong>노란 하트 타일</strong>은 모음 A, E, I, O, U예요. 다른 색은 자음이에요.<br>
+                    <strong>무조건 교환</strong>은 여러 번 옮길 수 있고, <strong>완성 시만</strong>은 바로 단어를 만들어야 자리가 바뀌어요.
+                </div>
+                <div class="bg-violet-50 p-3 rounded-2xl border border-violet-100">
+                    <div class="font-bold text-violet-900 mb-1">2. 나에게 맞는 모드를 골라요</div>
+                    <strong>스펠링</strong>은 철자와 뜻을 함께 봐요. <strong>퀴즈</strong>는 첫 글자와 뜻을 보고 나머지 철자를 맞혀요. <strong>듣기</strong>는 소리로 단어를 찾아요. 시간 제한 없이 해 보려면 <strong>연습</strong>을 눌러요.
                 </div>
                 <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
-                    <div class="font-bold text-amber-800 mb-1">2. 특수 블록 & 피버 타임</div>
+                    <div class="font-bold text-amber-800 mb-1">3. 특수 블록과 피버 타임</div>
                     • <strong>💣 폭탄 알파벳:</strong> 4글자 단어 완성 시 등장! 포함해 터뜨리면 주변 3×3 대폭발!<br>
                     • <strong>⚡ 번개 알파벳:</strong> 5~6글자 단어 완성 시 등장! 가로/세로 한 줄 전체를 시원하게 제거!<br>
                     • <strong>⏰ 타임 블록:</strong> 포함해 터뜨리면 제한 시간 <strong>+4초</strong>!<br>
                     • <strong>🔥 피버 타임:</strong> 연속 팡!으로 게이지가 차면 10초 동안 점수 2배!
                 </div>
                 <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
-                    <div class="font-bold text-emerald-800 mb-1">3. 초등 교실 수업 꿀팁</div>
+                    <div class="font-bold text-emerald-800 mb-1">4. 초등 교실 수업 꿀팁</div>
                     • 상단 <strong>🔊 표준 → 🐢 느린 발음</strong>으로 저학년 듣기 연습에 활용하세요.<br>
                     • 단축키 <strong>[P]</strong> 또는 <strong>⏸️ 주목!</strong> 버튼으로 타이머를 멈추고 칠판 단어를 함께 읽을 수 있어요.<br>
                     • 수업이 끝나기 전 <strong>🏁 복습</strong> 버튼을 누르면 터뜨린 단어를 모두 다시 들으며 정리할 수 있어요!
@@ -504,7 +451,7 @@
             <p class="text-xs text-slate-600 mb-2">링크를 받은 사람은 단어장과 수업 설정을 볼 수 있어요. 개인 정보는 넣지 마세요.</p>
             <label class="sr-only" for="share-url">수업 링크</label>
             <input id="share-url" readonly class="w-full rounded-xl border border-slate-300 p-2 text-xs">
-            <button id="btn-copy-link" type="button" class="btn-3d mt-3 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm w-full">수업 링크 복사</button>
+            <button id="btn-copy-link" type="button" class="jelly-action mt-3 w-full">수업 링크 복사</button>
             <button id="btn-back-teacher" type="button" class="mt-3 text-sm text-slate-600 underline">단어 설정으로 돌아가기</button>
         </div>
     </div>

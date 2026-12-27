@@ -27,20 +27,34 @@ try {
     await el('.mode-btn[aria-pressed=true]').waitFor();
     assert.equal(await page.locator('main svg, [role=dialog] svg').count(), 4);
     assert.ok(await page.evaluate(async () => {
-        const faces = ['400 16px Jua', '700 16px Fredoka', '700 16px "Noto Sans KR"'];
+        const faces = ['400 16px "Bagel Fat One"', '400 16px Jua', '700 16px Fredoka', '700 16px "Noto Sans KR"'];
         const loaded = await Promise.all(faces.map(font => document.fonts.load(font, 'ABC보카팡')));
         return loaded.every(group => group.length > 0);
     }));
+    assert.equal(await text('ui-pack-name'), '동물 친구들');
+    assert.equal(await text('ui-pack-grade'), '3학년');
+    assert.equal(await text('ui-pack-count'), '12단어');
+    assert.equal(await el('[data-mode=easy]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await el('[data-time="90"]').getAttribute('aria-pressed'), 'true');
     await click('open-briefing');
     await el('#modal-briefing').waitFor();
     await page.keyboard.press('Escape');
     await click('open-teacher');
     assert.equal(await el('#teacher-presets button').count(), 6);
+    await el('#teacher-presets button').nth(2).click();
+    assert.equal(await el('#teacher-presets button[aria-pressed=true]').count(), 1);
+    await click('apply-pack');
+    assert.equal(await text('ui-pack-name'), '교실 물건');
+    assert.equal(await text('ui-pack-grade'), '4학년');
+    await click('open-teacher');
+    assert.match(await el('#teacher-pack-title').inputValue(), /4학년 1단원/);
     await el('#teacher-pack-title').fill('내 단어장');
     await el('#teacher-word-input').fill('CAT,고양이,🐱\nDOG,강아지,🐕‍🦺\nSUN,해,🌞');
     await click('apply-pack');
     await page.reload();
     await el('#ui-pack-name').getByText('내 단어장').waitFor();
+    assert.equal(await text('ui-pack-grade'), '');
+    assert.equal(await text('ui-pack-count'), '3단어');
     await el('[data-mode=quiz]').click();
     await el('[data-time="0"]').click();
     await click('home-freemove');
@@ -87,8 +101,20 @@ try {
     await page.reload();
     await el('#ui-pack-name').getByText('내 단어장').waitFor();
 
-    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1024, 768], [1920, 1080]]) {
+    const sizes = [
+        [320, 568], [390, 844], [412, 915], [768, 1024], [568, 320],
+        [667, 375], [844, 390], [1024, 768], [1280, 720], [1920, 1080],
+    ];
+    for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
+        await page.waitForFunction(wide => {
+            const image = document.querySelector('.playground-hero img');
+            return image.complete && image.naturalWidth > 0 && image.currentSrc.includes('hero-wide') === wide;
+        }, width > height);
+        assert.ok(await el('.home-panel').evaluate(panel => {
+            const rect = panel.getBoundingClientRect();
+            return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+        }), `홈 설정 영역 ${width}×${height}`);
         await click('start-game');
         assert.equal(await el('#game-board .alpha-tile').count(), 36);
         assert.equal(await el('#game-board').evaluate(b => getComputedStyle(b).gridTemplateColumns.split(' ').length), 6);
@@ -96,9 +122,11 @@ try {
             const rect = b.getBoundingClientRect();
             return rect.left >= 0 && rect.right <= innerWidth && document.body.scrollWidth <= innerWidth;
         }));
+        assert.ok(await el('.tools').evaluate(t => t.getBoundingClientRect().bottom <= innerHeight),
+            `게임 도구 영역 ${width}×${height}`);
         await click('home-from-game');
     }
-    console.log('모바일, 태블릿, 전자칠판 5개 해상도와 공유 설정 복원 통과');
+    console.log(`모바일, 태블릿, 전자칠판 ${sizes.length}개 해상도의 홈·게임판과 공유 설정 복원 통과`);
 
     await page.setViewportSize({ width: 1024, height: 768 });
     await el('[data-mode=listen]').click();

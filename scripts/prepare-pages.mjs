@@ -10,6 +10,7 @@ await mkdir('src/vendor', { recursive: true });
 await copyFile('node_modules/qrcode-generator/dist/qrcode.mjs', 'src/vendor/qrcode.js');
 
 const fonts = {
+    '@fontsource/bagel-fat-one': ['bagel-fat-one-korean-400-normal', 'bagel-fat-one-latin-400-normal'],
     '@fontsource/jua': ['jua-korean-400-normal', 'jua-latin-400-normal'],
     '@fontsource/fredoka': ['fredoka-latin-600-normal', 'fredoka-latin-700-normal'],
     '@fontsource-variable/noto-sans-kr': ['noto-sans-kr-korean-wght-normal', 'noto-sans-kr-latin-wght-normal'],

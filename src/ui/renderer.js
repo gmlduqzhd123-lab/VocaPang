@@ -1,4 +1,5 @@
 import { state, ROWS, COLS, COMBO_WINDOW_MS } from '../state.js';
+import { WORD_PRESETS } from '../data/presets.js';
 import { sound } from '../audio/soundEngine.js';
 import { resizeFxCanvas } from '../fx/particleCanvas.js';
 import { $, escapeText } from './dom.js';
@@ -19,6 +20,7 @@ export function showToast(msg, duration = 2200) {
 }
 
 export function showScreen(name) {
+    document.body.dataset.screen = name;
     ['home', 'game', 'result'].forEach((s) => {
         const el = $(`screen-${s}`);
         if (el) el.classList.toggle('hidden', s !== name);
@@ -27,18 +29,44 @@ export function showScreen(name) {
     window.scrollTo(0, 0);
 }
 
+// 저장·공유할 때는 교과서 단원명을 그대로 유지하고, 좁은 카드에만 짧은 이름을 쓴다.
+const packLabels = {
+    g3_animals: '동물 친구들',
+    g3_fruits: '과일과 음식',
+    g4_school: '교실 물건',
+    g4_colors: '색깔과 날씨',
+    g5_actions: '동작 동사',
+    g6_world: '꿈과 감정',
+};
+
+export function packSummary({ title, words }) {
+    const preset = WORD_PRESETS.find(p => p.title === title);
+    return {
+        label: packLabels[preset?.id] ?? title,
+        grade: preset ? preset.title.split(' ')[0] : '',
+        count: `${words.length}단어`,
+        icon: preset?.id === 'g3_animals' ? '' : preset?.words[0].emoji ?? '📚',
+    };
+}
+
 export function syncHomePackUI() {
-    if ($('ui-pack-name')) $('ui-pack-name').textContent = state.currentPack.title;
-    if ($('ui-pack-count')) $('ui-pack-count').textContent = `${state.currentPack.words.length}단어`;
-    if ($('ui-best-score')) $('ui-best-score').textContent = state.bestScore.toLocaleString();
+    const { label, grade, count, icon } = packSummary(state.currentPack);
+    $('ui-pack-name').textContent = label;
+    $('ui-pack-grade').textContent = grade;
+    $('ui-pack-count').textContent = count;
+    $('pack-art').classList.toggle('toy-cat', !icon);
+    $('pack-art').textContent = icon;
+    $('btn-open-teacher').title = `단어 설정 · ${state.currentPack.title}`;
+    $('ui-best-score').textContent = state.bestScore.toLocaleString();
+    $('best-record').hidden = !state.bestScore;
 }
 
 export function syncRuleButtonsUI() {
-    const freeText = state.allowFreeMove ? '🧩 무조건 교환' : '⚡ 완성 시만';
-    const freeHomeText = state.allowFreeMove ? '🧩 무조건 자리교환' : '⚡ 완성 시만 교환';
-
-    if ($('btn-home-freemove')) $('btn-home-freemove').textContent = freeHomeText;
-    if ($('btn-toggle-freemove')) $('btn-toggle-freemove').textContent = freeText;
+    const label = state.allowFreeMove ? '무조건 교환' : '완성 시만';
+    for (const id of ['btn-home-freemove', 'btn-toggle-freemove']) {
+        $(id).textContent = label;
+        $(id).setAttribute('aria-label', `자리 교환 규칙 바꾸기, 현재 ${label}`);
+    }
 }
 
 export function syncSoundButtonUI() {
@@ -80,6 +108,7 @@ export function setMascotMood(mood, speechText, autoResetMs = 0) {
     if (state.mascotResetTimerId) clearTimeout(state.mascotResetTimerId);
     if (autoResetMs > 0) {
         state.mascotResetTimerId = setTimeout(() => {
+            wrap.classList.remove('mascot-cheer');
             eyesNormal.classList.remove('hidden');
             eyesCheer.classList.add('hidden');
             speech.textContent = state.isFever
@@ -127,7 +156,7 @@ export function renderTargetCards(popIndices = []) {
             card.innerHTML = `
                 <div class="text-lg leading-none">🔊</div>
                 <div class="text-[11px] font-bold text-indigo-700 mt-0.5">${idx + 1}번 단어</div>
-                <div class="text-[10px] text-slate-400 font-bold">${w.en.length}글자 듣기</div>
+                <div class="text-[10px] text-slate-600 font-bold">${w.en.length}글자 듣기</div>
             `;
         }
 
@@ -246,7 +275,7 @@ export function showPangBanner(matches, scoreGain, chainLevel, hasSpecial, timeB
     ].filter(Boolean).join(' · ');
 
     el.innerHTML = `
-        <div class="bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white rounded-3xl px-4 py-2.5 border-4 border-white shadow-2xl">
+        <div class="pang-bubble text-white rounded-3xl px-4 py-2.5 border-4 border-white shadow-2xl">
             ${chainBadge}
             <div class="font-alpha text-2xl font-bold tracking-wider drop-shadow">${escapeText(main.emoji)} ${main.en}!</div>
             <div class="text-xs font-bold text-amber-100">${escapeText(main.ko)} · +${scoreGain}점</div>
@@ -313,7 +342,7 @@ export function renderReviewLists() {
 
     const clearedEntries = Object.values(state.clearedWordsMap);
     if (clearedEntries.length === 0) {
-        clearedWrap.innerHTML = '<div class="text-xs text-slate-400 py-2">아직 터뜨린 단어가 없어요. 아래 단어를 눌러 발음을 들어본 뒤 다시 도전해요!</div>';
+        clearedWrap.innerHTML = '<div class="text-sm text-slate-600 py-2">아직 완성한 단어가 없어요. 한 번 더 도전해 봐요!</div>';
     } else {
         clearedEntries.forEach(({ wordObj, count }) => {
             const chip = document.createElement('button');
@@ -396,16 +425,10 @@ export function syncSettingsUI() {
     for (const btn of document.querySelectorAll('.mode-btn')) {
         const active = btn.dataset.mode === state.mode;
         btn.setAttribute('aria-pressed', String(active));
-        btn.className = active
-            ? 'mode-btn btn-3d rounded-2xl p-2.5 border-2 text-center transition bg-emerald-50 border-emerald-400 text-emerald-900'
-            : 'mode-btn btn-3d rounded-2xl p-2.5 border-2 text-center transition bg-white border-slate-200 text-slate-600';
     }
     for (const btn of document.querySelectorAll('.time-btn')) {
         const active = Number(btn.dataset.time) === state.timeLimit;
         btn.setAttribute('aria-pressed', String(active));
-        btn.className = active
-            ? 'time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-amber-100 border-amber-400 text-amber-900'
-            : 'time-btn btn-3d py-2 rounded-xl text-xs font-bold border-2 bg-white border-slate-200 text-slate-600';
     }
     syncRuleButtonsUI();
 }

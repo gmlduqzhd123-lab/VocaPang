@@ -3,7 +3,7 @@ import { sound } from '../audio/soundEngine.js';
 import { WORD_PRESETS } from '../data/presets.js';
 import { lessonURL, parsePack, savePackToStorage } from '../data/shareCodec.js';
 import { $, escapeText } from './dom.js';
-import { showToast, syncHomePackUI } from './renderer.js';
+import { packSummary, showToast, syncHomePackUI } from './renderer.js';
 import { generateQrSvg } from './qrGenerator.js';
 
 let opener = null;
@@ -50,7 +50,8 @@ export function openWordlistModal() {
         state.isPaused = true;
         state.pausedByWordlist = true;
     }
-    if ($('wordlist-title')) $('wordlist-title').textContent = `📖 ${state.currentPack.title}`;
+    const { label } = packSummary(state.currentPack);
+    $('wordlist-title').textContent = `📖 ${label}`;
     const box = $('wordlist-items');
     if (box) {
         box.innerHTML = '';
@@ -83,13 +84,14 @@ export function openTeacherModal() {
         WORD_PRESETS.forEach((p) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const isCurrent = state.currentPack.title === p.title;
-            btn.className = `btn-3d text-left p-2 rounded-xl border text-[11px] font-bold transition ${
-                isCurrent ? 'bg-sky-100 border-sky-400 text-sky-900' : 'bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-700'
-            }`;
-            btn.innerHTML = `<div class="truncate">${escapeText(p.title)}</div><div class="text-[10px] font-normal text-slate-500">${p.words.length}단어</div>`;
+            const { label, grade, count } = packSummary(p);
+            btn.className = 'btn-3d text-left rounded-xl border font-bold';
+            btn.title = p.title;
+            btn.setAttribute('aria-pressed', String(state.currentPack.title === p.title));
+            btn.innerHTML = `<span>${escapeText(label)}</span><small>${grade} · ${count}</small>`;
             btn.addEventListener('click', () => {
                 sound.playPop();
+                for (const option of presetsWrap.children) option.setAttribute('aria-pressed', String(option === btn));
                 $('teacher-pack-title').value = p.title;
                 $('teacher-word-input').value = packWordsToText(p.words);
             });
@@ -126,7 +128,7 @@ export function openShareModal() {
     try {
         const pack = readDraft();
         const url = lessonURL(location.href, pack, state);
-        const mode = { easy: '스펠링 가이드', quiz: '블랭크 퀴즈', listen: '리스닝 스왑' }[state.mode];
+        const mode = { easy: '스펠링', quiz: '퀴즈', listen: '듣기' }[state.mode];
         const time = state.timeLimit ? state.timeLimit + '초' : '무제한';
         const rule = state.allowFreeMove ? '무조건 교환' : '완성 시만 교환';
         $('share-summary').textContent = `${pack.title} · ${pack.words.length}단어 · ${mode} · ${time} · ${rule}`;
