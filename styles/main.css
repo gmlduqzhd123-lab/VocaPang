@@ -155,7 +155,9 @@ body {
     margin: -1% auto 2.5%;
 }
 .home-panel {
+    --display: 'Jua', 'Noto Sans KR', sans-serif;
     font-family: var(--display);
+    font-synthesis: none;
     line-height: 1.12;
     padding: 1cqw 4.5cqw 1.5cqw;
     background: linear-gradient(165deg, #fff, #f6fbff);
@@ -201,13 +203,22 @@ body {
 .pack-copy::after { right: 0; }
 #ui-pack-name {
     display: block;
+    position: relative;
+    top: .9cqw;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 8.1cqw;
-    line-height: 1.26;
+    font-size: 8.5cqw;
+    line-height: 10.2cqw;
+    letter-spacing: .025em;
 }
-.pack-detail { font-size: 5.3cqw; }
+.pack-detail {
+    display: block;
+    position: relative;
+    top: -.2cqw;
+    font: 610 4.5cqw/5.94cqw 'Noto Sans KR', sans-serif;
+    letter-spacing: .025em;
+}
 #ui-pack-grade:not(:empty)::after { content: ' · '; }
 .pack-picker .toy-pencil { width: 11.8cqw; }
 .mode-picker {
@@ -225,7 +236,9 @@ body {
     flex-direction: column;
     min-height: 23.5cqw;
     padding-bottom: 1.25cqw;
-    font-size: 6.15cqw;
+    font-size: 6.2cqw;
+    line-height: 6.89cqw;
+    letter-spacing: .045em;
     border-radius: 4.4cqw;
     background: linear-gradient(#fff, #edf4fb);
     box-shadow: inset 0 0 0 .35cqw #dce7f3, inset 0 .55cqw .75cqw #fff,
@@ -265,10 +278,11 @@ body {
     grid-template-columns: 12cqw repeat(4, minmax(0, 1fr));
     gap: 1.15cqw;
     min-height: 14cqw;
-    font-size: 5.4cqw;
 }
 .toy-clock { width: 11cqw; justify-self: center; }
 .time-btn {
+    font: 600 5.3cqw/1.15 'Fredoka', var(--display);
+    letter-spacing: .018em;
     min-height: max(36px, 8.8cqw);
     border-radius: 10cqw;
     background: linear-gradient(#edf4fc, #ddeaf6);
@@ -278,7 +292,6 @@ body {
     color: white;
     background: linear-gradient(#00aaff, #007dfa);
     box-shadow: inset 0 -.45cqw 1cqw #005fc873;
-    text-shadow: 0 .05em .07em #0059a6;
     outline: .35cqw solid #007ff5;
     outline-offset: .25cqw;
 }
@@ -314,11 +327,16 @@ body {
     justify-content: center;
     gap: 4cqw;
     font-size: 10.8cqw;
+    line-height: 1.15;
+    letter-spacing: .045em;
+    text-shadow: 0 .25cqw .16cqw #c639147a;
     min-height: 18cqw;
-    padding: 0 0 .6cqw;
+    padding: 1.65cqw 0 .6cqw;
 }
 .play-triangle {
-    height: .77em;
+    position: relative;
+    top: -.825cqw;
+    height: 8.32cqw;
     aspect-ratio: .9;
     background: white;
     clip-path: polygon(0% 8%, 3% 3%, 9% 0, 15% 1%, 96% 44%, 100% 50%, 96% 56%, 15% 99%, 9% 100%, 3% 97%, 0 92%);
@@ -338,6 +356,8 @@ body {
     align-items: center;
     gap: 1.3cqw;
     min-height: max(38px, 8.4cqw);
+    line-height: 1.2;
+    letter-spacing: .02em;
     text-decoration: underline .38cqw #0097ff;
     text-underline-offset: .22em;
 }
@@ -378,7 +398,7 @@ body {
     .time-picker { min-height: 18cqw; }
     .time-btn { min-height: 10.8cqw; }
     #btn-start-game { min-height: 20cqw; }
-    .home-footer { margin-top: 3cqw; font-size: 4.7cqw; }
+    .home-footer { margin-top: 3cqw; }
 }
 @media (max-aspect-ratio: 47/100) {
     .control-deck { margin-bottom: 5%; }
@@ -947,7 +967,6 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     #screen-game .targets { font-size: .7rem; }
     #screen-game .board-wrapper { padding: .4rem; }
     #ui-target-cards button > .font-alpha { font-size: .88rem; }
-    .home-footer { font-size: 4.6cqw; }
     .time-btn { min-height: 31px; }
     #res-review-missed { display: flex; }
 }
