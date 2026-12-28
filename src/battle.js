@@ -37,7 +37,7 @@ function dispose() {
     clearParticles();
     closeAllModals();
     $('modal-duel').firstElementChild.replaceChildren();
-    for (const id of ['my-board', 'ai-board', 'duel-result']) $(id).replaceChildren();
+    for (const id of ['my-board', 'ai-board', 'duel-summary']) $(id).replaceChildren();
 }
 
 export function leaveArena() {
@@ -204,9 +204,9 @@ function finish(m, early = false) {
     $('modal-duel').firstElementChild.replaceChildren();
     $('arena-game').hidden = true;
     $('duel-result').hidden = false;
-    $('duel-result').innerHTML = showResult(m, league, m.missed, m.saved, firstWin);
+    $('duel-summary').innerHTML = showResult(m, league, m.missed, m.saved, firstWin);
     $('screen-arena').scrollTop = 0;
-    $('duel-result').querySelector('button').focus({ preventScroll: true });
+    $('duel-summary').querySelector('button').focus({ preventScroll: true });
     if (m.winner === 0) {
         sound.playGameOver();
         for (const x of [.2, .8]) spawnBurst($('app-shell').clientWidth * x, 105, 25, 7);

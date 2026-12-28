@@ -10,7 +10,7 @@
 #modal-library .shelf {
     --gap: .65rem;
     width: min(100%, 51rem); max-width: none;
-    max-height: min(95dvh, 55rem);
+    max-height: min(95dvh, 55rem, 100%);
     background: #f0f8ff;
     display: flex; flex-direction: column; overflow: hidden;
     border: 3px solid white; box-shadow: 0 7px 0 #93ceff, 0 18px 48px #06246077;

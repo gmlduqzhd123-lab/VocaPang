@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { checkBattles } from './check-battle.mjs';
+import { checkFullscreen } from './check-fullscreen.mjs';
 import { checkLibrary } from './check-library.mjs';
 
 const server = process.env.STATIC_PORT ? null : await preview({ base: '/VocaPang/', preview: { host: '127.0.0.1', port: 0 } });
@@ -306,6 +307,7 @@ try {
     assert.deepEqual(errors, []);
     console.log('오프라인 재접속, 스티커 유지와 게임 시작 통과');
     await page.close();
+    await checkFullscreen(browser, base);
     await checkLibrary(browser, base);
     await checkBattles(browser, base);
 } finally {

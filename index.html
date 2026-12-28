@@ -2,7 +2,7 @@
 <html lang="ko" data-qr-url="https://gmlduqzhd123-lab.github.io/VocaPang/" data-qr-name="보카팡! VocaPang">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>보카팡! (VocaPang) - 초등 영어 스왑 매치 퍼즐</title>
     <meta name="description" content="알파벳을 바꿔 영어 단어를 만드는 초등 영어 퍼즐이에요. 스펠링·퀴즈·듣기와 3~6학년 단어장, 선생님 단어장 만들기까지.">
     <meta name="theme-color" content="#00a6fc">
@@ -48,6 +48,7 @@
                 <button type="button" id="btn-collection">📒 단어 도감</button>
                 <button type="button" data-ys-install aria-label="앱 설치">📲 앱 설치</button>
                 <button type="button" data-qr aria-label="QR 코드로 접속">📱 QR</button>
+                <button type="button" data-fullscreen aria-label="전체화면"></button>
             </div>
             <h1 class="playground-hero">
                 <picture>
@@ -114,6 +115,7 @@
                     🏠 홈
                 </button>
                 <div class="flex items-center gap-1.5">
+                    <button type="button" data-fullscreen class="btn-3d" aria-label="전체화면"></button>
                     <button id="btn-sound-toggle" type="button" class="btn-3d bg-sky-100 text-sky-800 border border-sky-200">
                         🔊 표준
                     </button>
@@ -229,7 +231,8 @@
              3. 결과 및 영단어 복습장 화면
         ========================================================== -->
         <section id="screen-result" class="hidden p-4 sm:p-5 flex flex-col gap-3">
-            <div class="text-center">
+            <div class="result-header text-center">
+                <button type="button" data-fullscreen class="btn-3d" aria-label="전체화면"></button>
                 <!-- 축하 트로피 삐약이 SVG -->
                 <div class="toy toy-winner mascot-float mx-auto" aria-hidden="true">
                     <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
@@ -311,6 +314,7 @@
                 <header class="arena-nav">
                     <button id="duel-exit" type="button">🏠 홈</button>
                     <strong id="duel-mode"></strong>
+                    <button type="button" data-fullscreen aria-label="전체화면"></button>
                     <button id="duel-sound" type="button"></button>
                     <button id="duel-pause" type="button">Ⅱ 주목!</button>
                 </header>
@@ -347,7 +351,10 @@
                     </div>
                 </div>
             </div>
-            <div id="duel-result" hidden></div>
+            <div id="duel-result" hidden>
+                <button type="button" data-fullscreen class="btn-3d" aria-label="전체화면"></button>
+                <div id="duel-summary"></div>
+            </div>
         </section>
     </main>
 

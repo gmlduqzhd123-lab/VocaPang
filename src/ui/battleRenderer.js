@@ -22,7 +22,7 @@ export function duelSpeech(text, mood = 'happy') {
 export function startView(m, prize) {
     $('arena-game').hidden = false;
     $('duel-result').hidden = true;
-    $('duel-result').replaceChildren();
+    $('duel-summary').replaceChildren();
     $('ai-face').dataset.avatar = m.rival;
     $('my-face').innerHTML = portrait(0, 'duelStudent', 'happy', prize);
     $('my-name').textContent = m.mode === 'team' ? '우리 반' : '나';

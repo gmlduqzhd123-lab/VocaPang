@@ -36,6 +36,12 @@
 }
 
 :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --view-height: 100svh;
+    --safe-height: calc(var(--view-height) - var(--safe-top) - var(--safe-bottom));
     --ink: #081e49;
     --blue: #008cff;
     --body-font: 'Noto Sans KR', sans-serif;
@@ -59,10 +65,13 @@ input, textarea {
     -webkit-user-select: text;
 }
 
+/* 회전과 주소 표시줄 변화에 따라 실제로 보이는 영역을 다시 사용한다. */
+:root[data-display-mode] { --view-height: 100dvh; }
 body {
     margin: 0;
     min-height: 100vh;
-    min-height: 100svh;
+    min-height: var(--view-height);
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     display: grid;
     place-items: center;
     grid-template-columns: minmax(0, 1fr);
@@ -105,30 +114,75 @@ body {
 
 /* 세로 화면은 그림과 설정을 위아래로, 가로 화면은 나란히 둔다. */
 #screen-home:not(.hidden) {
+    container: home / inline-size;
     display: flex;
     flex-direction: column;
     margin: auto;
-    width: min(100%, max(320px, 54svh));
-    min-height: 100svh;
+    width: min(100%, max(320px, var(--safe-height) * .54));
+    min-height: var(--safe-height);
     background: linear-gradient(#00a6fc 36%, #65e0ff 55%, #0ab2ff);
     overflow: hidden;
 }
 .home-top {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
+    gap: clamp(4px, 1vw, 8px);
     padding: 4px 8px 0;
     z-index: 1;
 }
 .home-top button {
     min-height: 36px;
-    padding: 0 14px;
+    padding: 0 clamp(6px, 4vw - 8px, 14px);
+    white-space: nowrap;
     font: 400 1rem/1 'Jua', 'Noto Sans KR', sans-serif;
     background: linear-gradient(#fff, #e6f5ff);
     border-radius: 99px;
     box-shadow: 0 2px 0 #8bd2fb, 0 4px 8px #06448640;
 }
 .home-top button:active { transform: translateY(2px); }
+
+/* 같은 모서리 아이콘을 홈과 두 게임, 두 복습 화면에서 사용한다. */
+button[data-fullscreen] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: .95rem;
+    color: #164f87;
+    background: linear-gradient(#f7fcff, #dcefff);
+    touch-action: manipulation;
+}
+button[data-fullscreen]::before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23164f87' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15'/%3E%3C/svg%3E");
+}
+button[data-fullscreen][aria-pressed=true] {
+    background: linear-gradient(#148dfa,#0264d8);
+    color: white;
+    border-color: #086bd8;
+}
+button[data-fullscreen][aria-pressed=true]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3'/%3E%3C/svg%3E");
+}
+.home-top [data-fullscreen] { border-radius: 99px; }
+@media (min-height: 520px) {
+    @container home (min-width: 380px) {
+        .home-top [data-fullscreen] { gap: 4px; padding-inline: .4rem; font-size: min(3.8cqw, 1rem); }
+        .home-top [data-fullscreen]::after { content: attr(aria-label); }
+    }
+}
+.result-header, #duel-result { position: relative; }
+.result-header [data-fullscreen], #duel-result [data-fullscreen] {
+    position: absolute; top: 0; right: 0; width: 42px; height: 42px;
+}
+:root[data-display-mode] #screen-result { max-height: var(--play-height); overflow-y: auto; }
+:root[data-display-mode] .review-panel { overflow-y: auto; min-height: 7rem; }
+:root[data-display-mode] #screen-result > :not(.review-panel) { flex-shrink: 0; }
 .ys-credit {
     padding: 0 8px 8px;
     font-size: 12px;
@@ -421,7 +475,7 @@ body {
     .home-footer { margin-top: 3cqw; }
 }
 @media (max-aspect-ratio: 47/100) {
-    .control-deck { margin-bottom: 5%; }
+    .control-deck { margin-bottom: 5%; width: min(98%, (var(--safe-height) - 54px) * .51); }
     .home-panel { padding-block: 3cqw 4cqw; }
     .mode-picker { padding-block: 4cqw 5cqw; }
     .time-picker { min-height: 19cqw; }
@@ -441,7 +495,7 @@ body {
         align-items: center;
         justify-content: flex-end;
         width: 100%;
-        min-height: 100svh;
+        min-height: var(--safe-height);
         margin-block: 0;
         border-radius: 0;
         background: #0095ff;
@@ -466,16 +520,31 @@ body {
     .control-deck { margin-right: 4.5%; }
 }
 @media (min-width: 550px) and (min-aspect-ratio: 6/5) and (max-height: 500px) {
-    .control-deck { width: min(41.5%, 78svh); margin-block: 42px 24px; }
+    body[data-screen="home"] { background: #0095ff; }
+    .home-top button { padding-inline: .45rem; }
+    .control-deck { width: min(41.5%, 78svh, var(--safe-height) - 76px); margin-block: 45px 24px; }
 }
 @media (min-width: 550px) and (min-aspect-ratio: 23/10) {
     body[data-screen="home"] { background: linear-gradient(#0095ff, #72e5ff); }
     #screen-home:not(.hidden) {
-        width: 192svh;
-        min-height: 94svh;
+        width: min(100%, 192svh);
+        min-height: calc(var(--safe-height) * .94);
         border-radius: 5svh;
         box-shadow: 0 2px 3svh #00498385;
     }
+}
+@media (max-width: 549px) {
+    body[data-screen="home"] { background: linear-gradient(#00a6fc 36%, #65e0ff 55%, #0ab2ff); }
+}
+@media (aspect-ratio < 6/5) {
+    :root[data-display-mode] #screen-home:not(.hidden) {
+        min-height: var(--safe-height);
+        margin-block: 0;
+    }
+    :root[data-display-mode] .playground-hero { flex-basis: 0; min-height: calc(var(--safe-height) * .24); }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+    :root[data-display-mode] .control-deck { width: min(98%, max(265px, var(--safe-height) * .49)); }
 }
 
 /* 3D 젤리 버튼 공통 */
@@ -733,9 +802,12 @@ body {
 }
 
 /* 작은 화면의 단어장, 가로 화면의 모달도 끝까지 스크롤할 수 있다. */
+[role="dialog"] {
+    inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
 [role="dialog"] > div {
     max-height: 92vh;
-    max-height: 92dvh;
+    max-height: min(92dvh, 100%);
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
@@ -745,14 +817,23 @@ body {
 #share-qr svg { width: 100%; shape-rendering: crispEdges; }
 #wordlist-title { min-width: 0; }
 #ui-target-cards button, .review-chip { min-width: 0; overflow-wrap: anywhere; }
-#ui-toast { width: max-content; font-size: .9rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+#ui-toast {
+    bottom: max(1.25rem, var(--safe-bottom)); width: max-content;
+    font-size: .9rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere;
+}
 button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 
 /* 수업 화면 */
 body:not([data-screen="home"]) {
-    --space-top: max(8px, 1svh);
-    --space-bottom: max(12px, 1.5svh);
-    padding: var(--space-top) 2vw var(--space-bottom);
+    --space-top: max(8px, 1svh, var(--safe-top));
+    --space-bottom: max(12px, 1.5svh, var(--safe-bottom));
+    --play-height: calc(var(--view-height) - var(--space-top) - var(--space-bottom) - 4px);
+    padding: var(--space-top) max(2vw, var(--safe-right)) var(--space-bottom) max(2vw, var(--safe-left));
+}
+:root[data-display-mode] body:not([data-screen="home"]) {
+    --space-top: max(3px, var(--safe-top));
+    --space-bottom: max(8px, var(--safe-bottom));
+    padding-inline: max(3px, var(--safe-left)) max(3px, var(--safe-right));
 }
 body:not([data-screen="home"]) #app-shell, [role="dialog"] > div {
     max-width: 32rem;
@@ -775,6 +856,13 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 }
 .tools { grid-template-columns: 1fr 1fr 1.18fr 1.4fr; }
 .tools button { padding-inline: 0; }
+.game-nav button { padding-inline: clamp(.13rem, 6cqw - 1rem, .65rem); }
+.game-nav [data-fullscreen] { padding: 0; }
+@container (max-width: 310px) {
+    .game-nav button.btn-3d { font-size: min(.875rem, 5cqw); }
+    .game-nav > div { gap: 3px; }
+    .game-nav [data-fullscreen] { min-width: 32px; }
+}
 .scoreboard > div {
     padding: .55rem .2rem;
     box-shadow: inset 0 2px 3px white, 0 2px 0 #0b327815;
@@ -895,7 +983,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     body[data-screen="game"] #app-shell { max-width: min(96vw, 139svh, 88rem); }
     #screen-game:not(.hidden) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) min(50vw, 79svh, 52rem);
+        grid-template-columns: minmax(0, 1fr) min(52%, 79svh, 52rem);
         align-items: center;
         align-content: center;
         gap: min(2.1svh, 1.5rem) 1.6rem;
@@ -932,7 +1020,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 @media (max-height: 590px) and (min-aspect-ratio: 6/5) and (min-width: 550px) {
     body[data-screen="game"] #app-shell { max-width: min(98vw, 190svh); }
     #screen-game:not(.hidden) {
-        grid-template-columns: minmax(0, 1fr) min(44vw, 86svh);
+        grid-template-columns: minmax(0, 1fr) min(47%, var(--play-height) - 1.4rem);
         gap: .32rem .85rem;
         padding: .65rem;
     }
@@ -976,7 +1064,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 }
 /* 작은 휴대폰에서는 점수와 이름을 한 줄에 두고 퍼즐판 아래 버튼까지 보이게 한다. */
 @media (max-height: 720px) and (orientation: portrait), (max-height: 390px) {
-    body[data-screen="game"] { --space-top: 3px; --space-bottom: 8px; }
+    body[data-screen="game"] { --space-top: max(3px, var(--safe-top)); --space-bottom: max(8px, var(--safe-bottom)); }
     #screen-game { padding: .45rem; gap: .36rem; }
     #screen-game .scoreboard > div {
         display: flex;
@@ -1007,10 +1095,13 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
     #screen-game { gap: .32rem; }
 }
 /* 세로 화면에서는 안내문과 버튼이 차지한 높이를 제외한 공간에 정사각형 보드를 맞춘다. */
-@media (orientation: portrait) {
+@media (orientation: portrait), (aspect-ratio < 6/5) {
+    :root[data-display-mode] body[data-screen="game"] #app-shell {
+        max-width: min(36rem, max(390px, var(--play-height) * .52));
+    }
     #screen-game {
         container-type: inline-size;
-        max-height: calc(100svh - var(--space-top) - var(--space-bottom) - 4px);
+        max-height: var(--play-height);
         overflow-y: auto;
     }
     #screen-game > :not(.board-wrapper) { flex-shrink: 0; }
@@ -1119,7 +1210,7 @@ body[data-screen="game"] #app-shell { max-width: min(32rem, max(370px, 48svh)); 
 #btn-result-book { color: #0b517e; font-size: 1.04rem; }
 @media (max-width: 370px) {
     .home-top { gap: .32rem; }
-    .home-top button { padding: 0 .58rem; font-size: .93rem; }
+    .home-top button { padding-inline: .38rem; font-size: .93rem; }
 }
 @container mission (max-width: 23em) {
     #mission-dots { display: none; }

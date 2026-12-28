@@ -19,7 +19,7 @@
 #modal-duel .duel-sheet {
     width: min(100%, 38rem); max-width: none; padding: 1.1rem 1.3rem 1.2rem; border-radius: 1.8rem;
     background: radial-gradient(ellipse at top right,#e1edff,transparent 44%),linear-gradient(145deg,white 52%,#eaf7ff);
-    max-height: 94dvh;
+    max-height: min(94dvh, 100%);
 }
 .duel-sheet header, .duel-sheet h4, .turns, .strength, .league-summary, .exit-actions, .arena-nav {
     display: flex; align-items: center; gap: .5rem;
@@ -140,7 +140,7 @@
 body[data-screen="arena"] #app-shell { max-width: min(96vw, 34rem); }
 #screen-arena {
     padding: clamp(.56rem,1.6svh,1.2rem);
-    max-height: calc(100svh - var(--space-top) - var(--space-bottom) - 6px); overflow-y: auto;
+    max-height: var(--play-height); overflow-y: auto;
     overscroll-behavior: contain;
 }
 #arena-game { display: flex; flex-direction: column; gap: clamp(.38rem,1.05svh,.87rem); }
@@ -178,7 +178,7 @@ body[data-screen="arena"] #app-shell { max-width: min(96vw, 34rem); }
     grid-template-columns: minmax(0,1fr);
 }
 .match-board {
-    width: min(100%, max(225px, 100svh - 24.5rem)); aspect-ratio: 1; padding: 2.4%;
+    width: min(100%, max(210px, var(--play-height) - 25.5rem)); aspect-ratio: 1; padding: 2.4%;
     border-radius: 1.6rem; position: relative; min-width: 0;
 }
 .rival-grid { display: none; background: linear-gradient(#ffbfdc,#ff89ac); box-shadow: 0 0 0 2px #ffb4ca, 0 5px 0 #f887a1; }
@@ -259,7 +259,7 @@ body[data-screen="arena"] #app-shell { max-width: min(96vw, 34rem); }
     #arena-game { gap: .36rem; }
     .arena-floor { gap: .68rem; }
     .duel-guide { gap: .38rem; }
-    .match-board { width: min(100%, max(210px, 100svh - 22.1rem)); }
+    .match-board { width: min(100%, max(200px, var(--play-height) - 21.5rem)); }
     #duel-objective h4 { display: none; }
     #duel-objective button { padding: .16rem; }
     .side-score strong { font-size: 1.14rem; }
@@ -312,15 +312,15 @@ body[data-screen="arena"] #app-shell { max-width: min(96vw, 34rem); }
     #duel-objective h4 { display: none; }
     #duel-objective button { padding: .12rem; }
     #duel-speech, #duel-hand { font-size: .8rem; }
-    .match-board { width: min(100%, max(190px, 100svh - 13.2rem)); }
+    .match-board { width: min(100%, max(190px, var(--play-height) - 13.2rem)); }
 }
 @media (orientation: landscape) and (max-height: 525px) {
     .arena-floor { grid-template-columns: 1.1fr 1fr; }
     .rival-grid, .duel-track { display: none; }
     .arena-nav { grid-area: 1 / 1 / 2 / 2; }
-    #arena-game { display: grid; grid-template-columns: .92fr 1.08fr; gap: .4rem .88rem; align-items: center; }
+    #arena-game { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr); gap: .4rem .88rem; align-items: center; }
     .arena-floor { display: contents; }
-    .match-board { width: min(100%, 82svh); grid-area: 1 / 2 / 5 / 3; }
+    .match-board { width: min(100%, var(--play-height) - 5svh); grid-area: 1 / 2 / 5 / 3; }
     .versus { grid-area: 2 / 1; margin: 0; gap: .3rem; }
     .side-score { gap: .22rem; padding: .18rem; }
     .side-score strong, .side-score b, #duel-mode { font-size: .92rem; }
@@ -337,6 +337,12 @@ body[data-screen="arena"] #app-shell { max-width: min(96vw, 34rem); }
     .one-word #duel-objective button span { font-size: 1.7rem; }
     .one-word #duel-objective strong, .one-word #duel-objective small { font-size: 1.05rem; }
     .arena-nav button, .duel-actions button:not(.jelly-action) { min-width: 0; font-size: .8rem; padding: .39rem .24rem; }
+}
+.arena-nav { container-type: inline-size; }
+.arena-nav [data-fullscreen] { padding: 0; min-width: 36px; }
+@container (max-width: 320px) {
+    .arena-nav > button, .arena-nav #duel-mode { font-size: min(.9rem, 5.1cqw); padding-inline: .16rem; }
+    .arena-nav [data-fullscreen] { min-width: 32px; min-height: 32px; }
 }
 .one-word .rival-grid { display: none; }
 #duel-result { text-align: center; overflow-wrap: anywhere; }
@@ -371,3 +377,13 @@ body[data-screen="arena"] #app-shell:has(#arena-game[hidden]) { max-width: 36rem
 }
 .portrait.wear-3 i { inset: 19% 8% auto; text-align: center; font-size: 66cqw; }
 #duel-result .result-faces { padding-top: .55rem; }
+@media (orientation: landscape) and (max-height: 525px) {
+    #duel-summary .result-match { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .75rem; }
+    .result-match > * { grid-column: 1; }
+    .result-match .result-points { grid-area: 1 / 2 / 3; margin: 0 44px 0 0; gap: .25rem; }
+    .result-match .result-points strong { font-size: 1.2rem; }
+    .result-match .replay-actions { grid-area: 3 / 2 / 6; margin: 0; }
+    .result-match .replay-actions button { padding: .4rem .12rem; font-size: .96rem; }
+    .result-match h2 { font-size: 1.42rem; }
+    .result-match p, .result-study p { font-size: .84rem; }
+}

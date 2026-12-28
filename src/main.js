@@ -10,6 +10,7 @@ import { loadStorage, decodeLesson } from './data/shareCodec.js';
 import { sound } from './audio/soundEngine.js';
 import { initParticles } from './fx/particleCanvas.js';
 import { $ } from './ui/dom.js';
+import { bindFullscreen } from './ui/fullscreen.js';
 import {
     syncSettingsUI, syncSoundButtonUI, syncHomePackUI, toggleReadAllTTS, showToast,
 } from './ui/renderer.js';
@@ -84,6 +85,7 @@ function bindDialogs() {
 }
 
 function bindEvents() {
+    bindFullscreen(document, showToast);
     bindBoard();
     bindDialogs();
     bindBattle();
